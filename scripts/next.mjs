@@ -15,7 +15,7 @@ import { createRequire } from "node:module"
 import path from "node:path"
 
 const DEFAULT_PORT = 3001
-const DEFAULT_HOST = "0.0.0.0" // reachable from the LAN (staff use it there)
+const DEFAULT_HOST = "127.0.0.1" // only this machine; people come in through 宝塔 Nginx (HTTPS)
 
 const cmd = process.argv[2]
 if (cmd !== "dev" && cmd !== "start") {
@@ -31,10 +31,14 @@ function readEnvFile(file) {
     if (!line || line.startsWith("#")) continue
     const i = line.indexOf("=")
     if (i < 1) continue
-    const key = line.slice(0, i).replace(/^export\s+/, "").trim()
+    const key = line
+      .slice(0, i)
+      .replace(/^export\s+/, "")
+      .trim()
     let val = line.slice(i + 1).trim()
     const quoted = /^(['"])(.*?)\1(\s+#.*)?$/.exec(val)
-    if (quoted) val = quoted[2] // "value"  # comment
+    if (quoted)
+      val = quoted[2] // "value"  # comment
     else val = val.replace(/\s+#.*$/, "") // value  # comment
     out[key] = val
   }
@@ -42,7 +46,10 @@ function readEnvFile(file) {
 }
 
 const root = process.cwd()
-const env = { ...readEnvFile(path.join(root, ".env")), ...readEnvFile(path.join(root, ".env.local")) }
+const env = {
+  ...readEnvFile(path.join(root, ".env")),
+  ...readEnvFile(path.join(root, ".env.local")),
+}
 
 const port = Number(env.PORT || DEFAULT_PORT)
 const host = env.HOST || DEFAULT_HOST
@@ -57,7 +64,9 @@ if (!/^[A-Za-z0-9.:-]+$/.test(host)) {
 }
 
 const nextBin = createRequire(import.meta.url).resolve("next/dist/bin/next")
-console.log(`▶ next ${cmd} on http://${host.includes(":") ? `[${host}]` : host}:${port}`)
+console.log(
+  `▶ next ${cmd} on http://${host.includes(":") ? `[${host}]` : host}:${port}`
+)
 
 const child = spawn(
   process.execPath,

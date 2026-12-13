@@ -27,8 +27,11 @@
     "userNav": {
       "profile": "个人资料",
       "settings": "设置",
-      "signOut": "退出登录"
-    }
+      "signOut": "退出登录",
+      "account": "我的账号"
+    },
+    "security": "安全",
+    "account": "我的账号"
   },
   "label": {
     "soon": "即将推出",
@@ -47,7 +50,33 @@
     "submit": "登录",
     "failed": "无法登录",
     "invalid": "邮箱或密码不正确。",
-    "locked": "尝试次数过多，账号已锁定 15 分钟。"
+    "locked": "尝试次数过多，账号已锁定 15 分钟。",
+    "ipBlocked": "你所在的网络登录失败次数过多，请 15 分钟后再试。",
+    "expired": "操作超时，请重新登录。",
+    "badCode": "验证码不正确。请确认手机时间准确，并使用最新的验证码。",
+    "passkeyFailed": "通行密钥验证失败。请重试，或换一种方式。",
+    "passkeyUnsupported": "此浏览器在这里无法使用通行密钥。通行密钥需要通过 HTTPS 打开后台。",
+    "continue": "继续",
+    "back": "返回",
+    "or": "或",
+    "signingIn": "正在登录…",
+    "verifyTitle": "两步验证",
+    "verifyDescription": "请完成第二步验证，确认是你本人。",
+    "codeLabel": "验证器 App 上的 6 位数字",
+    "verifyCode": "验证",
+    "usePasskey": "使用通行密钥",
+    "enrollTitle": "设置两步验证",
+    "enrollDescription": "店主要求你的账号开启两步验证。设置一次即可继续登录。",
+    "enrollTotpTab": "验证器 App",
+    "enrollPasskeyTab": "通行密钥",
+    "enrollTotpStep1": "1. 用验证器 App（Google Authenticator、Microsoft Authenticator、1Password 等）扫描二维码。",
+    "enrollTotpManual": "无法扫码？手动输入密钥：",
+    "enrollTotpStep2": "2. 输入 App 上显示的 6 位数字。",
+    "enrollConfirm": "确认并登录",
+    "enrollPasskeyDescription": "使用指纹、面容或设备密码验证。通行密钥保存在这台设备或你的密码管理器里。",
+    "passkeyName": "给这个通行密钥起个名字",
+    "passkeyNameDefault": "我的设备",
+    "createPasskey": "创建通行密钥"
   },
   "common": {
     "save": "保存",
@@ -305,7 +334,13 @@
     "activate": "启用",
     "you": "你",
     "cantChangeSelf": "不能停用自己的账号。",
-    "emailTaken": "已有员工使用这个邮箱。"
+    "emailTaken": "已有员工使用这个邮箱。",
+    "twoFactor": "两步验证",
+    "reset2fa": "重置两步验证",
+    "reset2faConfirm": "要重置这个人的两步验证吗？",
+    "reset2faBody": "会移除对方的验证器和所有通行密钥。如果其角色要求开启，对方下次登录时需要重新设置。",
+    "twoFactorOn": "已开启",
+    "twoFactorOff": "未开启"
   },
   "audit": {
     "title": "操作记录",
@@ -315,5 +350,52 @@
     "action": "操作",
     "item": "对象",
     "system": "网站"
+  },
+  "security": {
+    "title": "安全",
+    "subtitle": "所有后台用户的登录防护。只有店主可以修改。",
+    "loginSection": "登录防护",
+    "ipLimit": "按 IP 限制登录频率",
+    "ipLimitHint": "同一个 IP 在 15 分钟内登录失败 10 次后，需要等待 15 分钟。",
+    "twoFactorSection": "两步验证",
+    "twoFactor": "两步验证",
+    "twoFactorHint": "总开关。关闭时，任何人登录都不需要第二步验证。",
+    "methodsSection": "允许的验证方式",
+    "totp": "验证器 App（TOTP）",
+    "totpHint": "Google Authenticator、Microsoft Authenticator、1Password 等 App 上的 6 位数字。",
+    "passkey": "通行密钥 Passkey",
+    "passkeyHint": "指纹、面容 ID 或 Windows Hello。需要通过 HTTPS 打开后台。",
+    "passkeyNeedsHttps": "通行密钥暂时无法使用：NEXTAUTH_URL 不是 https:// 地址。",
+    "requireSection": "必须开启的角色",
+    "requireHint": "勾选的角色在下次登录时必须设置两步验证。其他角色仍可自行开启。",
+    "requireOwner": "店主",
+    "requireAdmin": "管理员",
+    "requireStaff": "店员",
+    "needsMethod": "请先打开两步验证总开关，并至少允许一种验证方式。",
+    "ownerWarning": "如果要求店主开启，而你的手机丢了，后台里没有人能帮你重置两步验证。",
+    "status": "状态",
+    "ipLimitNeedsProxy": "按 IP 限制需要在 .env 里设置 ADMIN_TRUST_PROXY=true（后台在宝塔 Nginx 后面）。否则所有访客会共用一个计数。"
+  },
+  "account": {
+    "title": "我的账号",
+    "subtitle": "你的登录方式和两步验证。",
+    "twoFactorOff": "后台还没有开启两步验证。店主可以在「安全」里开启。",
+    "required": "你的角色要求开启",
+    "totpTitle": "验证器 App",
+    "totpOn": "已开启",
+    "totpOff": "未设置",
+    "totpSetUp": "设置",
+    "totpRemove": "移除",
+    "passkeysTitle": "通行密钥",
+    "noPasskeys": "还没有通行密钥。",
+    "addPasskey": "添加通行密钥",
+    "remove": "移除",
+    "lastUsed": "最近使用",
+    "added": "添加于",
+    "confirmPassword": "输入你的密码以确认",
+    "lastMethod": "这是你唯一的两步验证方式，而你的角色要求必须开启。请先添加另一种方式。",
+    "enabled": "两步验证已开启",
+    "removed": "已移除",
+    "methodDisabled": "店主已关闭此方式"
   }
 }

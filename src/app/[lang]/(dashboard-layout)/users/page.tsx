@@ -41,6 +41,8 @@ export default async function UsersPage(props: {
       active: true,
       lastLoginAt: true,
       lockedUntil: true,
+      totpEnabledAt: true,
+      _count: { select: { passkeys: true } },
     },
   })
   const t = { ...d.users, common: d.common, roles: d.role }
@@ -58,6 +60,7 @@ export default async function UsersPage(props: {
             <TableRow>
               <TableHead className="ps-6">{d.users.name}</TableHead>
               <TableHead>{d.users.role}</TableHead>
+              <TableHead>{d.users.twoFactor}</TableHead>
               <TableHead>{d.users.lastLogin}</TableHead>
               <TableHead>{d.common.status}</TableHead>
               <TableHead className="pe-6 text-end">
@@ -80,6 +83,28 @@ export default async function UsersPage(props: {
                   <div className="text-xs text-muted-foreground">{u.email}</div>
                 </TableCell>
                 <TableCell>{d.role[u.role]}</TableCell>
+                <TableCell className="text-xs whitespace-nowrap">
+                  {u.totpEnabledAt || u._count.passkeys ? (
+                    <span>
+                      {d.users.twoFactorOn}
+                      <span className="text-muted-foreground">
+                        {" · "}
+                        {[
+                          u.totpEnabledAt ? "TOTP" : null,
+                          u._count.passkeys
+                            ? `Passkey ×${u._count.passkeys}`
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" + ")}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      {d.users.twoFactorOff}
+                    </span>
+                  )}
+                </TableCell>
                 <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                   {u.lastLoginAt
                     ? dateTime(u.lastLoginAt, lang)
@@ -95,7 +120,12 @@ export default async function UsersPage(props: {
                   {u.id !== me.id && (
                     <UserRowActions
                       t={t}
-                      user={{ id: u.id, name: u.name, active: u.active }}
+                      user={{
+                        id: u.id,
+                        name: u.name,
+                        active: u.active,
+                        has2fa: Boolean(u.totpEnabledAt || u._count.passkeys),
+                      }}
                     />
                   )}
                 </TableCell>

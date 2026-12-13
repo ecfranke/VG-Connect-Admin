@@ -52,20 +52,89 @@ enum InquiryStatus {
 }
 
 model User {
-  id                 String    @id @default(uuid())
-  name               String
-  email              String    @unique
-  passwordHash       String
-  role               Role      @default(STAFF)
-  active             Boolean   @default(true)
-  failedLoginCount   Int       @default(0)
-  lockedUntil        DateTime?
-  lastLoginAt        DateTime?
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  id               String    @id @default(uuid())
+  name             String
+  email            String    @unique
+  passwordHash     String
+  role             Role      @default(STAFF)
+  active           Boolean   @default(true)
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  /// TOTP secret, AES-256-GCM encrypted (key derived from NEXTAUTH_SECRET)
+  totpSecretEnc String?
+  totpEnabledAt DateTime?
+  /// Last accepted TOTP time step, so a code can't be used twice
+  totpLastStep  Int?
 
   inquiryNotes InquiryNote[]
   auditLogs    AuditLog[]
+  passkeys     Passkey[]
+}
+
+/// WebAuthn passkey used as a second factor
+model Passkey {
+  id           String    @id @default(uuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// base64url credential ID
+  credentialId String    @unique
+  publicKey    Bytes
+  counter      Int       @default(0)
+  transports   String[]
+  deviceType   String?
+  backedUp     Boolean   @default(false)
+  name         String
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+
+  @@index([userId])
+}
+
+/// Single row (id "security"), editable by the OWNER only. Everything starts OFF.
+model SecuritySetting {
+  id                  String   @id @default("security")
+  /// Master switch for two-factor authentication
+  twoFactorEnabled    Boolean  @default(false)
+  totpEnabled         Boolean  @default(false)
+  passkeyEnabled      Boolean  @default(false)
+  requireOwner        Boolean  @default(false)
+  requireAdmin        Boolean  @default(false)
+  requireStaff        Boolean  @default(false)
+  /// 10 failed sign-ins from one IP within 15 minutes → that IP waits 15 minutes
+  ipLoginLimitEnabled Boolean  @default(false)
+  updatedAt           DateTime @updatedAt
+}
+
+/// Short-lived proof that step 1 (password) passed; consumed by step 2.
+model LoginTicket {
+  id        String   @id @default(uuid())
+  /// SHA-256 of the random token held by the browser
+  tokenHash String   @unique
+  userId    String
+  /// "verify" = needs a second factor, "enroll" = must set one up, "done" = may sign in
+  stage     String
+  /// WebAuthn challenge for this step, if any
+  challenge String?
+  ipHash    String?
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+/// Sign-in attempts per IP (hashed), used by the optional IP rate limit
+model LoginAttempt {
+  id        String   @id @default(uuid())
+  ipHash    String
+  success   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([ipHash, createdAt])
 }
 
 /// A carrier/brand the store is authorized to sell. Admins can add their own.
@@ -158,28 +227,28 @@ model InternetPlan {
 
 /// A deal/promotion banner shown on the Deals page and home page.
 model Promotion {
-  id            String        @id @default(uuid())
-  carrierId     String?
-  carrier       Carrier?      @relation(fields: [carrierId], references: [id], onDelete: SetNull)
-  titleEn       String
-  titleZh       String?
-  subtitleEn    String?
-  subtitleZh    String?
-  bodyEn        String?
-  bodyZh        String?
+  id         String        @id @default(uuid())
+  carrierId  String?
+  carrier    Carrier?      @relation(fields: [carrierId], references: [id], onDelete: SetNull)
+  titleEn    String
+  titleZh    String?
+  subtitleEn String?
+  subtitleZh String?
+  bodyEn     String?
+  bodyZh     String?
   /// "mobile" | "internet" | "bundle" — drives which inquiry form the CTA opens
-  category      String        @default("mobile")
-  ctaLabelEn    String?
-  ctaLabelZh    String?
+  category   String        @default("mobile")
+  ctaLabelEn String?
+  ctaLabelZh String?
   /// "light" | "dark" | "accent" tile theme on the public site
-  theme         String        @default("light")
-  startsAt      DateTime?
-  endsAt        DateTime?
-  featured      Boolean       @default(false)
-  status        PublishStatus @default(DRAFT)
-  sortOrder     Int           @default(0)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  theme      String        @default("light")
+  startsAt   DateTime?
+  endsAt     DateTime?
+  featured   Boolean       @default(false)
+  status     PublishStatus @default(DRAFT)
+  sortOrder  Int           @default(0)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
 
   @@index([status, featured])
 }

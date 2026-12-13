@@ -54,6 +54,12 @@ export const navigationsData: NavigationType[] = [
       },
       { title: "Users", href: "/users", iconName: "Users", roles: ["OWNER"] },
       {
+        title: "Security",
+        href: "/security",
+        iconName: "ShieldCheck",
+        roles: ["OWNER"],
+      },
+      {
         title: "Audit Log",
         href: "/audit-log",
         iconName: "History",

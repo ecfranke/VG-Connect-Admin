@@ -5,7 +5,7 @@
 APP="admin"
 SERVICE=vg-connect-admin
 DEFAULT_PORT=3001
-DEFAULT_HOST=0.0.0.0
+DEFAULT_HOST=127.0.0.1
 HEALTH_TIMEOUT=${HEALTH_TIMEOUT:-60}
 SKIP_BACKUP=${SKIP_BACKUP:-0}
 
@@ -115,7 +115,7 @@ sync_firewall_port() {
       changed=1
       PREVIOUS_PORT=${PREVIOUS_PORT:-$rule_port}
     fi
-  elif ((changed)) && is_bt_panel; then
+  elif ((changed)) && is_bt_panel && ! is_loopback_host; then
     step "端口从 $PREVIOUS_PORT 改成了 $APP_PORT"
     warn "请在宝塔「安全」里把放行规则从 $PREVIOUS_PORT 改成 $APP_PORT（来源仍只填局域网）"
   fi
@@ -123,4 +123,95 @@ sync_firewall_port() {
   if ((changed)); then
     warn "前台 .env 里的 ADMIN_API_URL 也要改成新端口 :$APP_PORT，然后更新前台"
   fi
+}
+
+# ── External access through 宝塔 Nginx ──────────────────────────────────────
+is_loopback_host() {
+  case ${1:-$APP_HOST} in
+    127.* | localhost | ::1 | "[::1]") return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# Domain → NEXTAUTH_URL / BASE_URL (https) and ADMIN_TRUST_PROXY=true.
+# Runs BEFORE the build: the domain is baked into the Server Actions allow-list.
+configure_public_url() {
+  step "后台外部访问地址"
+  local current domain
+  current=$(env_get NEXTAUTH_URL "$SHARED/.env")
+  local suggested=""
+  if [[ $current =~ ^https://([^/:]+) ]]; then suggested=${BASH_REMATCH[1]}; fi
+  domain=${VG_ADMIN_DOMAIN:-$(ask "后台域名，例如 admin.vgconnect.ca（留空 = 不改 .env）" "$suggested")}
+  domain=$(tr '[:upper:]' '[:lower:]' <<<"${domain// /}")
+  domain=${domain#https://}
+  domain=${domain#http://}
+  domain=${domain%%/*}
+  ADMIN_DOMAIN=$domain
+
+  if [[ -n $domain ]]; then
+    [[ $domain =~ ^[a-z0-9.-]+$ ]] || die "域名格式不正确：$domain"
+    local key
+    for key in NEXTAUTH_URL BASE_URL; do
+      if [[ $(env_get "$key" "$SHARED/.env") != "https://$domain" ]]; then
+        env_set "$key" "https://$domain" "$SHARED/.env"
+        ok "$key=https://$domain"
+      fi
+    done
+  elif [[ ! $current =~ ^https:// ]]; then
+    warn "NEXTAUTH_URL=$current 不是 https 地址：通行密钥（Passkey）将无法使用，登录 Cookie 也不会加密传输。"
+  fi
+
+  if is_loopback_host && [[ $(env_get ADMIN_TRUST_PROXY "$SHARED/.env") != true ]]; then
+    env_set ADMIN_TRUST_PROXY true "$SHARED/.env"
+    ok "ADMIN_TRUST_PROXY=true（宝塔 Nginx 会把访客真实 IP 传给后台，用于按 IP 限制登录）"
+  fi
+}
+
+check_admin_exposure() {
+  if ! is_loopback_host; then
+    warn "HOST=$APP_HOST：后台监听在对外地址，别人可以绕过宝塔直接连 $APP_PORT 端口，"
+    warn "而且 ADMIN_TRUST_PROXY=true 时登录限速拿到的 IP 可能是伪造的。除非确实需要，请改回 HOST=127.0.0.1"
+  fi
+  if is_loopback_host && [[ ! $(env_get NEXTAUTH_URL "$SHARED/.env") =~ ^https:// ]]; then
+    warn "后台只在本机监听，但 NEXTAUTH_URL 不是 https 域名：外部无法登录。"
+    warn "运行一次 sudo bash scripts/deploy.sh 按提示填后台域名，或手动改 $SHARED/.env"
+  fi
+  if is_loopback_host && port_changed; then
+    warn "端口从 $PREVIOUS_PORT 改成了 $APP_PORT：请在宝塔「反向代理」里把目标 URL 改成 http://127.0.0.1:$APP_PORT"
+  fi
+}
+
+bt_admin_instructions() {
+  step "对外访问（宝塔 Nginx 反向代理 + HTTPS）"
+  if ! is_bt_panel; then
+    warn "没有检测到宝塔面板（/www/server/panel）。下面的设置在装好宝塔后填写。"
+  fi
+  local show=${ADMIN_DOMAIN:-后台域名}
+
+  cat <<MSG
+
+  ${C_B}请在宝塔面板里完成以下设置（脚本不会改动宝塔）：${C_0}
+
+  1. 网站 → 添加站点
+       域名：$show
+       PHP 版本选「纯静态」，不需要数据库和 FTP
+  2. 站点设置 → SSL → Let's Encrypt → 申请，然后打开「强制 HTTPS」
+  3. 站点设置 → 反向代理 → 添加反向代理
+       代理名称：vg-connect-admin
+       目标 URL：http://127.0.0.1:$APP_PORT
+       发送域名：\$host   （宝塔会自动填成 127.0.0.1 / localhost，请手动改成 \$host）
+  4. 站点设置 → 配置文件，在 server { } 里任意位置加一行：
+
+       location ^~ /api/v1/ { return 404; }
+
+     （/api/v1 只给前台网站在本机调用，不应该从外网访问）
+  5. DNS 把 $show 指向这台服务器，路由器转发 80 / 443。
+     端口 $APP_PORT 只在本机监听：不需要、也不要在宝塔「安全」里放行它。
+     如果以前为局域网访问放行过 $APP_PORT，现在可以删掉那条规则。
+
+  前台和后台在同一台服务器时，前台 .env 保持 ADMIN_API_URL=http://127.0.0.1:$APP_PORT。
+  参考配置：$SRC_DIR/deploy/bt-nginx-admin.conf
+
+  ${C_B}完成后：${C_0}用 https://$show 登录 →「安全」里按需打开两步验证和按 IP 限制登录。
+MSG
 }

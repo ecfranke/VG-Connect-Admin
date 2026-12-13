@@ -1,7 +1,8 @@
 "use client"
 
+import Link from "next/link"
 import { signOut, useSession } from "next-auth/react"
-import { LogOut } from "lucide-react"
+import { LogOut, UserRound } from "lucide-react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
 import type { LocaleType } from "@/types"
@@ -59,6 +60,12 @@ export function UserDropdown({
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href={`/${locale}/account`}>
+            <UserRound className="me-2 size-4" />
+            {dictionary.navigation.userNav.account}
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => signOut({ callbackUrl: `/${locale}/sign-in` })}
         >

@@ -369,13 +369,18 @@ release_flow() {
 
   step "切换到新版本并重启"
   switch_to "$new"
-  install_unit
-  systemctl restart "$SERVICE"
+  # A failed restart must roll back too (not abort with "current" left on $new)
+  local started=1
+  { install_unit && systemctl restart "$SERVICE"; } || started=0
 
-  if wait_healthy; then
+  if ((started)) && wait_healthy; then
     ok "健康检查通过"
   else
-    warn "新版本在 ${HEALTH_TIMEOUT} 秒内没有通过健康检查"
+    if ((started)); then
+      warn "新版本在 ${HEALTH_TIMEOUT} 秒内没有通过健康检查"
+    else
+      warn "systemd 没能启动新版本"
+    fi
     journalctl -u "$SERVICE" -n 30 --no-pager >&2 2>/dev/null || true
     if [[ -n $previous && -d $previous ]]; then
       switch_to "$previous"

@@ -46,6 +46,7 @@ main() {
   validate_env "$SHARED/.env" "${REQUIRED_ENV[@]}"
   load_ports
   check_admin_urls
+  check_admin_exposure
   sync_firewall_port
 
   release_flow

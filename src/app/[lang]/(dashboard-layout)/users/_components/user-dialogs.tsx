@@ -1,12 +1,24 @@
 "use client"
 
 import { useState } from "react"
+import { resetUserTwoFactor } from "@/actions/security"
 import { createUser, resetUserPassword, setUserActive } from "@/actions/users"
 import { useForm } from "react-hook-form"
-import { KeyRound, Plus } from "lucide-react"
+import { KeyRound, Plus, ShieldOff } from "lucide-react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Button, ButtonLoading } from "@/components/ui/button"
 import {
   Dialog,
@@ -126,7 +138,7 @@ export function UserRowActions({
   user,
 }: {
   t: T
-  user: { id: string; name: string; active: boolean }
+  user: { id: string; name: string; active: boolean; has2fa: boolean }
 }) {
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState("")
@@ -192,6 +204,33 @@ export function UserRowActions({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {user.has2fa && (
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="ghost" size="sm" disabled={pending}>
+              <ShieldOff className="me-1.5 size-4" aria-hidden />
+              {t.reset2fa}
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {t.reset2faConfirm} · {user.name}
+              </AlertDialogTitle>
+              <AlertDialogDescription>{t.reset2faBody}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-white hover:bg-destructive/90"
+                onClick={() => execute(() => resetUserTwoFactor(user.id), msg)}
+              >
+                {t.reset2fa}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
       <Button
         variant="ghost"
         size="sm"

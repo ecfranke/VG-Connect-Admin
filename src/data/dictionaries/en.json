@@ -27,8 +27,11 @@
     "userNav": {
       "profile": "Profile",
       "settings": "Settings",
-      "signOut": "Sign Out"
-    }
+      "signOut": "Sign Out",
+      "account": "My Account"
+    },
+    "security": "Security",
+    "account": "My Account"
   },
   "label": {
     "soon": "Soon",
@@ -47,7 +50,33 @@
     "submit": "Sign In",
     "failed": "Couldn’t sign in",
     "invalid": "The email or password is incorrect.",
-    "locked": "Too many attempts. This account is locked for 15 minutes."
+    "locked": "Too many attempts. This account is locked for 15 minutes.",
+    "ipBlocked": "Too many failed sign-ins from your network. Try again in 15 minutes.",
+    "expired": "That took too long. Please sign in again.",
+    "badCode": "That code didn’t work. Check the time on your phone and try the newest code.",
+    "passkeyFailed": "The passkey couldn’t be verified. Try again, or use another method.",
+    "passkeyUnsupported": "This browser can’t use passkeys here. Passkeys need the admin to be opened over HTTPS.",
+    "continue": "Continue",
+    "back": "Back",
+    "or": "or",
+    "signingIn": "Signing in…",
+    "verifyTitle": "Two-Step Verification",
+    "verifyDescription": "Confirm it’s you with your second step.",
+    "codeLabel": "6-digit code from your authenticator app",
+    "verifyCode": "Verify",
+    "usePasskey": "Use a Passkey",
+    "enrollTitle": "Set Up Two-Step Verification",
+    "enrollDescription": "The store owner requires two-step verification for your account. Set it up once to continue.",
+    "enrollTotpTab": "Authenticator App",
+    "enrollPasskeyTab": "Passkey",
+    "enrollTotpStep1": "1. Scan this QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…).",
+    "enrollTotpManual": "Can’t scan? Enter this key manually:",
+    "enrollTotpStep2": "2. Enter the 6-digit code the app shows.",
+    "enrollConfirm": "Confirm and Sign In",
+    "enrollPasskeyDescription": "Use your fingerprint, face or device PIN. The passkey stays on this device or your password manager.",
+    "passkeyName": "Name this passkey",
+    "passkeyNameDefault": "My device",
+    "createPasskey": "Create Passkey"
   },
   "common": {
     "save": "Save",
@@ -305,7 +334,13 @@
     "activate": "Activate",
     "you": "You",
     "cantChangeSelf": "You can’t deactivate your own account.",
-    "emailTaken": "A staff account with this email already exists."
+    "emailTaken": "A staff account with this email already exists.",
+    "twoFactor": "Two-Step",
+    "reset2fa": "Reset Two-Step",
+    "reset2faConfirm": "Reset this person’s two-step verification?",
+    "reset2faBody": "Their authenticator app and passkeys are removed. If their role requires it, they’ll set it up again at their next sign-in.",
+    "twoFactorOn": "On",
+    "twoFactorOff": "Off"
   },
   "audit": {
     "title": "Activity Log",
@@ -315,5 +350,52 @@
     "action": "Action",
     "item": "Item",
     "system": "Website"
+  },
+  "security": {
+    "title": "Security",
+    "subtitle": "Sign-in protection for everyone who uses this admin. Only the owner can change these.",
+    "loginSection": "Sign-In Protection",
+    "ipLimit": "Limit sign-in attempts per IP",
+    "ipLimitHint": "After 10 failed sign-ins from one IP within 15 minutes, that IP must wait 15 minutes.",
+    "twoFactorSection": "Two-Step Verification",
+    "twoFactor": "Two-step verification",
+    "twoFactorHint": "Master switch. When off, nobody is asked for a second step.",
+    "methodsSection": "Allowed Methods",
+    "totp": "Authenticator app (TOTP)",
+    "totpHint": "6-digit codes from Google Authenticator, Microsoft Authenticator, 1Password and similar apps.",
+    "passkey": "Passkey",
+    "passkeyHint": "Fingerprint, Face ID or Windows Hello. Needs the admin to be opened over HTTPS.",
+    "passkeyNeedsHttps": "Passkeys won’t work yet: NEXTAUTH_URL is not an https:// address.",
+    "requireSection": "Required For",
+    "requireHint": "Selected roles must set up two-step verification at their next sign-in. Others can still turn it on for themselves.",
+    "requireOwner": "Owners",
+    "requireAdmin": "Admins",
+    "requireStaff": "Staff",
+    "needsMethod": "Turn on two-step verification and at least one method before requiring it.",
+    "ownerWarning": "If you require it for owners and lose your phone, no one can reset your two-step verification from the admin.",
+    "status": "Status",
+    "ipLimitNeedsProxy": "The per-IP limit needs ADMIN_TRUST_PROXY=true in .env (the admin behind 宝塔 Nginx). Without it, every visitor shares one counter."
+  },
+  "account": {
+    "title": "My Account",
+    "subtitle": "Your sign-in and two-step verification.",
+    "twoFactorOff": "Two-step verification is turned off for this admin. The store owner can turn it on under Security.",
+    "required": "Required for your role",
+    "totpTitle": "Authenticator App",
+    "totpOn": "On",
+    "totpOff": "Not set up",
+    "totpSetUp": "Set Up",
+    "totpRemove": "Remove",
+    "passkeysTitle": "Passkeys",
+    "noPasskeys": "No passkeys yet.",
+    "addPasskey": "Add Passkey",
+    "remove": "Remove",
+    "lastUsed": "Last used",
+    "added": "Added",
+    "confirmPassword": "Enter your password to confirm",
+    "lastMethod": "This is your only two-step method and your role requires one. Add another method first.",
+    "enabled": "Two-step verification is on",
+    "removed": "Removed",
+    "methodDisabled": "Turned off by the owner"
   }
 }

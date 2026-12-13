@@ -7,16 +7,17 @@
 #
 # 会做：安装 Node 22/pnpm → 建 vgconnect 系统用户 → 复制代码和 .env 到
 # /opt/vg-connect/admin → 安装依赖、构建、建表 → 安装并启动 systemd 服务
-# → 防火墙只放行局域网访问 3001（装了宝塔时改为提示你在宝塔里设置）
-# → 首次部署时创建店主账号。
+# → 首次部署时创建店主账号 → 打印宝塔站点（域名 + HTTPS + 反向代理）设置。
+# 后台默认只监听 127.0.0.1，外部统一通过宝塔的 HTTPS 域名访问。
 # 可以重复运行（相当于用当前文件夹里的代码重新部署一次）。
 #
 # 选项：
 #   -y, --yes          不提问，全部用默认值（适合自动化）
-#   --skip-firewall    不配置防火墙
+#   --skip-firewall    HOST 不是 127.0.0.1 时，不配置防火墙
 #   --skip-backup      重新部署时不备份数据库
 # 环境变量（配合 -y 使用）：
-#   VG_ALLOWED_NETS="192.168.1.0/24,10.0.0.5"   允许访问后台的网段/IP
+#   VG_ADMIN_DOMAIN=admin.vgconnect.ca          后台域名（写入 NEXTAUTH_URL / BASE_URL）
+#   VG_ALLOWED_NETS="192.168.1.0/24,10.0.0.5"   仅 HOST 改成对外地址时：允许访问的网段/IP
 #   VG_OWNER_EMAIL=you@example.com  VG_OWNER_NAME="Your Name"
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -41,8 +42,9 @@ for arg in "$@"; do
   esac
 done
 
+# Only used when HOST was changed to a non-loopback address (e.g. 0.0.0.0)
 setup_firewall() {
-  step "防火墙：只允许局域网访问后台端口 $APP_PORT"
+  step "防火墙：只允许指定网段访问后台端口 $APP_PORT"
   if is_bt_panel; then
     warn "检测到宝塔面板：防火墙交给宝塔管理，脚本不改动。请在宝塔里设置："
     cat <<MSG
@@ -137,12 +139,16 @@ main() {
   install_env
   validate_env "$SHARED/.env" "${REQUIRED_ENV[@]}"
   load_ports
+  configure_public_url
   check_admin_urls
+  check_admin_exposure
 
   release_flow
 
   create_owner_if_missing
-  if [[ $SKIP_FIREWALL == 1 ]]; then
+  if is_loopback_host; then
+    bt_admin_instructions
+  elif [[ $SKIP_FIREWALL == 1 ]]; then
     warn "已按 --skip-firewall 跳过防火墙"
   else
     setup_firewall

@@ -19,6 +19,16 @@ const SAFE_HOST = /^[A-Za-z0-9.-]+(:\d{1,5})?$|^\[[0-9A-Fa-f:.]+\](:\d{1,5})?$/
  * or on the LAN, request.nextUrl points at this server's own listen address
  * (e.g. http://localhost:3000), which visitors can't open.
  */
+const LOOPBACK = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])(:\d+)?$/i
+
+function configuredOrigin() {
+  try {
+    return new URL(process.env.NEXTAUTH_URL || process.env.BASE_URL || "")
+  } catch {
+    return null
+  }
+}
+
 function publicOrigin(request: NextRequest) {
   const h = request.headers
   const first = (v: string | null) => v?.split(",")[0]?.trim() || ""
@@ -27,6 +37,17 @@ function publicOrigin(request: NextRequest) {
     first(h.get("x-forwarded-proto")) ||
     request.nextUrl.protocol.replace(/:$/, "")
   if (!SAFE_HOST.test(host)) host = request.nextUrl.host
+
+  const configured = configuredOrigin()
+  if (configured) {
+    // 宝塔 may send Host: 127.0.0.1 / localhost → use the configured domain
+    if (LOOPBACK.test(host)) return configured.origin
+    // 宝塔 doesn't always send X-Forwarded-Proto: trust NEXTAUTH_URL's scheme
+    if (host === configured.host) return configured.origin
+    if (!h.get("x-forwarded-proto") && configured.protocol === "https:") {
+      proto = "https"
+    }
+  }
   if (proto !== "https") proto = "http"
   return `${proto}://${host}`
 }
