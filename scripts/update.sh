@@ -44,6 +44,9 @@ main() {
   if [[ $PULL == 1 ]]; then git_pull_source; fi
   ensure_node >/dev/null
   validate_env "$SHARED/.env" "${REQUIRED_ENV[@]}"
+  load_ports
+  check_admin_urls
+  sync_firewall_port
 
   release_flow
 

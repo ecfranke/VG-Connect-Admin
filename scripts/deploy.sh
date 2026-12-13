@@ -42,15 +42,15 @@ for arg in "$@"; do
 done
 
 setup_firewall() {
-  step "防火墙：只允许局域网访问后台端口 $ADMIN_PORT"
-  if [[ -d /www/server/panel ]] || command -v bt >/dev/null 2>&1; then
+  step "防火墙：只允许局域网访问后台端口 $APP_PORT"
+  if is_bt_panel; then
     warn "检测到宝塔面板：防火墙交给宝塔管理，脚本不改动。请在宝塔里设置："
     cat <<MSG
 
   宝塔面板 → 安全 → 系统防火墙（确保已开启）→ 添加端口规则
-    端口：$ADMIN_PORT      协议：TCP      策略：允许
+    端口：$APP_PORT      协议：TCP      策略：允许
     来源：你的局域网网段，例如 192.168.1.0/24（前后台分开部署时，再加一条前台服务器的 IP）
-  不要添加「所有 IP」都能访问 $ADMIN_PORT 的规则，也不要在路由器上转发这个端口。
+  不要添加「所有 IP」都能访问 $APP_PORT 的规则，也不要在路由器上转发这个端口。
 
 MSG
     return
@@ -60,7 +60,7 @@ MSG
   virt=$(systemd-detect-virt --container 2>/dev/null || true)
   if [[ $virt == lxc || $virt == lxc-libvirt ]]; then
     warn "检测到 LXC 容器：容器里通常不能使用 nftables。"
-    warn "请在 Proxmox 界面给这个容器开启防火墙，只放行局域网访问 TCP $ADMIN_PORT。"
+    warn "请在 Proxmox 界面给这个容器开启防火墙，只放行局域网访问 TCP $APP_PORT。"
     return
   fi
 
@@ -82,9 +82,10 @@ MSG
 
   apt_install nftables
   local elements="127.0.0.1${nets:+, ${nets//,/, }}"
-  local conf=/etc/nftables.d/vg-connect-admin.nft
+  local conf=$NFT_CONF
   install -d -m 0755 /etc/nftables.d
-  sed -E "s|^([[:space:]]*elements = \{ )127\.0\.0\.1, 192\.168\.1\.0/24( \})|\1$elements\2|" \
+  sed -E -e "s|^([[:space:]]*elements = \{ )127\.0\.0\.1, 192\.168\.1\.0/24( \})|\1$elements\2|" \
+    -e "s/tcp dport 3001 /tcp dport $APP_PORT /g" \
     "$CURRENT/deploy/vg-connect-admin.nft" >"$conf.new"
   grep -qF "$elements" "$conf.new" || die "生成防火墙规则失败"
   nft -c -f "$conf.new" || die "防火墙规则检查没通过：$conf.new"
@@ -97,7 +98,7 @@ MSG
   systemctl enable nftables >/dev/null 2>&1 || true
   # Apply only our own table now — the rest of your ruleset is left alone
   nft -f "$conf"
-  ok "已放行：$elements（其余来源无法连接 $ADMIN_PORT）"
+  ok "已放行：$elements（其余来源无法连接 $APP_PORT）"
 }
 
 create_owner_if_missing() {
@@ -135,6 +136,8 @@ main() {
   step "配置"
   install_env
   validate_env "$SHARED/.env" "${REQUIRED_ENV[@]}"
+  load_ports
+  check_admin_urls
 
   release_flow
 

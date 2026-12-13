@@ -5,8 +5,7 @@
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now vg-connect-admin
 #
-# Change the listen address/port without editing this file:
-#   sudo systemctl edit vg-connect-admin     → add [Service] Environment=HOST=...
+# Change the port: set PORT=… in shared/.env, then run scripts/update.sh
 #
 # Installed and updated by scripts/deploy.sh / scripts/update.sh.
 # App settings (database, keys…) live in /opt/vg-connect/admin/shared/.env
@@ -23,11 +22,10 @@ Group=vgconnect
 WorkingDirectory=/opt/vg-connect/admin/current
 Environment=NODE_ENV=production
 Environment=NEXT_TELEMETRY_DISABLED=1
-# 0.0.0.0 so staff can reach it on the LAN. Port 3001 must NOT be forwarded
-# to the internet; deploy/vg-connect-admin.nft limits who can connect.
-Environment=HOST=0.0.0.0
-Environment=PORT=3001
-ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H ${HOST} -p ${PORT}
+# Listen address and port come from PORT / HOST in shared/.env
+# (defaults 0.0.0.0:3001 so staff can reach it on the LAN). Never forward this
+# port to the internet; the firewall step of deploy.sh limits who can connect.
+ExecStart=/usr/bin/node scripts/next.mjs start
 Restart=on-failure
 RestartSec=5
 

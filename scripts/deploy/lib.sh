@@ -22,7 +22,8 @@ KEEP_RELEASES=3
 # shellcheck disable=SC2034  # used by the admin scripts
 KEEP_BACKUPS=10
 
-# Set by the calling script: APP (admin|web), SERVICE, SRC_DIR, HEALTH_TIMEOUT
+# Set by the calling script: APP (admin|web), SERVICE, SRC_DIR, HEALTH_TIMEOUT,
+# DEFAULT_PORT, DEFAULT_HOST (used when .env has no PORT / HOST)
 APP_DIR="$BASE_DIR/$APP"
 RELEASES="$APP_DIR/releases"
 SHARED="$APP_DIR/shared"
@@ -168,14 +169,20 @@ as_svc() {
 }
 
 # ── .env helpers ─────────────────────────────────────────────────────────────
-env_get() { # env_get KEY FILE
-  local line
-  line=$(grep -E "^[[:space:]]*$1=" "$2" 2>/dev/null | tail -n 1) || true
-  line=${line#*=}
-  line=${line%$'\r'}
-  line=${line#\"}
-  line=${line%\"}
-  printf '%s' "$line"
+env_get() { # env_get KEY FILE  — same rules as scripts/next.mjs
+  local line val
+  line=$(grep -E "^[[:space:]]*(export[[:space:]]+)?$1=" "$2" 2>/dev/null | tail -n 1) || true
+  val=${line#*=}
+  val=${val%$'\r'}
+  val=${val#"${val%%[![:space:]]*}"} # trim leading spaces
+  if [[ $val =~ ^\"([^\"]*)\"([[:space:]]+#.*)?[[:space:]]*$ ]]; then
+    val=${BASH_REMATCH[1]} # "value"  # comment
+  elif [[ $val =~ ^\'([^\']*)\'([[:space:]]+#.*)?[[:space:]]*$ ]]; then
+    val=${BASH_REMATCH[1]} # 'value'  # comment
+  else
+    val=$(sed -E 's/[[:space:]]+#.*$//; s/[[:space:]]+$//' <<<"$val") # value  # comment
+  fi
+  printf '%s' "$val"
 }
 
 env_set() { # env_set KEY VALUE FILE
@@ -230,6 +237,45 @@ install_env() {
     ok "使用 $dst"
   fi
 }
+
+# ── Port / listen address (from PORT / HOST in shared/.env) ─────────────────
+# Sets APP_PORT, APP_HOST and CHECK_HOST (where health checks connect).
+# shellcheck disable=SC2034  # CHECK_HOST is read by the app-specific health_check
+load_ports() {
+  APP_PORT=$(env_get PORT "$SHARED/.env")
+  APP_PORT=${APP_PORT:-$DEFAULT_PORT}
+  APP_HOST=$(env_get HOST "$SHARED/.env")
+  APP_HOST=${APP_HOST:-$DEFAULT_HOST}
+  if ! [[ $APP_PORT =~ ^[0-9]+$ ]] || ((APP_PORT < 1 || APP_PORT > 65535)); then
+    die ".env 里的 PORT 不正确：$APP_PORT（应为 1–65535 的数字）"
+  fi
+  [[ $APP_HOST =~ ^[A-Za-z0-9.:-]+$ ]] || die ".env 里的 HOST 不正确：$APP_HOST"
+  case $APP_HOST in
+    0.0.0.0 | :: | "[::]") CHECK_HOST=127.0.0.1 ;;
+    *:*) CHECK_HOST="[$APP_HOST]" ;; # IPv6 literal
+    *) CHECK_HOST=$APP_HOST ;;
+  esac
+  ok "监听 ${APP_HOST}:${APP_PORT}"
+}
+
+# Remember the port of the last successful deploy, to spot changes.
+# Sets PREVIOUS_PORT when it differs.
+# shellcheck disable=SC2034  # PREVIOUS_PORT is read by the app-specific scripts
+port_changed() {
+  local last=""
+  if [[ -f $APP_DIR/.deployed-port ]]; then
+    last=$(<"$APP_DIR/.deployed-port")
+  elif [[ -f /etc/systemd/system/$SERVICE.service ]]; then
+    # Deployed by an older version of these scripts: the port was in the unit
+    last=$(sed -nE 's/^Environment=PORT=([0-9]+).*/\1/p' "/etc/systemd/system/$SERVICE.service" | tail -n 1)
+  fi
+  [[ -n $last && $last != "$APP_PORT" ]] && {
+    PREVIOUS_PORT=$last
+    return 0
+  }
+  return 1
+}
+save_port() { printf '%s\n' "$APP_PORT" >"$APP_DIR/.deployed-port"; }
 
 # ── Releases ─────────────────────────────────────────────────────────────────
 current_release() { [[ -L $CURRENT ]] && readlink -f "$CURRENT" || true; }
@@ -344,6 +390,7 @@ release_flow() {
     die "首次部署没有启动成功，请查看：journalctl -u $SERVICE -n 100"
   fi
 
+  save_port
   prune_releases
   ok "当前版本：$(basename "$new")"
 }

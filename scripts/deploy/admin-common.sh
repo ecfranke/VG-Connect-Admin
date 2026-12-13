@@ -4,7 +4,8 @@
 
 APP="admin"
 SERVICE=vg-connect-admin
-ADMIN_PORT=${ADMIN_PORT:-3001}
+DEFAULT_PORT=3001
+DEFAULT_HOST=0.0.0.0
 HEALTH_TIMEOUT=${HEALTH_TIMEOUT:-60}
 SKIP_BACKUP=${SKIP_BACKUP:-0}
 
@@ -17,7 +18,7 @@ health_check() {
   hdr=$(mktemp)
   chmod 600 "$hdr"
   printf 'Authorization: Bearer %s\n' "$(env_get INTERNAL_API_KEY "$SHARED/.env")" >"$hdr"
-  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H @"$hdr" "http://127.0.0.1:$ADMIN_PORT/api/v1/health" || true)
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H @"$hdr" "http://$CHECK_HOST:$APP_PORT/api/v1/health" || true)
   rm -f "$hdr"
   [[ $code == 200 ]]
 }
@@ -78,4 +79,48 @@ before_switch() { # $1 = new release, $2 = previous release ("" on first deploy)
     die "数据库迁移失败，没有切换版本（旧版本仍在运行）。"
   fi
   ok "数据库结构已是最新"
+}
+
+NFT_CONF=/etc/nftables.d/vg-connect-admin.nft
+is_bt_panel() { [[ -d /www/server/panel ]] || command -v bt >/dev/null 2>&1; }
+
+# The sign-in URL must use the same port, or login redirects go to the old one
+check_admin_urls() {
+  local key url
+  for key in NEXTAUTH_URL BASE_URL; do
+    url=$(env_get "$key" "$SHARED/.env")
+    if [[ $url =~ ^https?://[^/]+:([0-9]+) && ${BASH_REMATCH[1]} != "$APP_PORT" ]]; then
+      warn "$key=$url 的端口是 ${BASH_REMATCH[1]}，但 PORT=$APP_PORT。登录后会跳到错误的端口，请把它改成 :$APP_PORT"
+    fi
+  done
+}
+
+# If PORT changed since the last deploy, move the firewall rule with it
+# (otherwise the new port would be left open to everyone).
+sync_firewall_port() {
+  local changed=0
+  port_changed && changed=1
+
+  if [[ -f $NFT_CONF ]] && ! is_bt_panel; then
+    # Compare with the rule itself, so this also works after older deploys
+    local rule_port
+    rule_port=$(sed -nE 's/.*tcp dport ([0-9]+) drop.*/\1/p' "$NFT_CONF" | head -n 1)
+    if [[ -n $rule_port && $rule_port != "$APP_PORT" ]]; then
+      step "端口从 $rule_port 改成了 $APP_PORT：更新防火墙规则"
+      sed -E "s/tcp dport [0-9]+ /tcp dport $APP_PORT /g" "$NFT_CONF" >"$NFT_CONF.new"
+      nft -c -f "$NFT_CONF.new" || die "防火墙规则检查没通过：$NFT_CONF.new"
+      mv "$NFT_CONF.new" "$NFT_CONF"
+      nft -f "$NFT_CONF"
+      ok "防火墙规则已改到新端口 $APP_PORT（旧端口 $rule_port 不再放行）"
+      changed=1
+      PREVIOUS_PORT=${PREVIOUS_PORT:-$rule_port}
+    fi
+  elif ((changed)) && is_bt_panel; then
+    step "端口从 $PREVIOUS_PORT 改成了 $APP_PORT"
+    warn "请在宝塔「安全」里把放行规则从 $PREVIOUS_PORT 改成 $APP_PORT（来源仍只填局域网）"
+  fi
+
+  if ((changed)); then
+    warn "前台 .env 里的 ADMIN_API_URL 也要改成新端口 :$APP_PORT，然后更新前台"
+  fi
 }
