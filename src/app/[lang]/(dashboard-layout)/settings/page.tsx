@@ -27,8 +27,8 @@ export default async function SettingsPage(props: {
       <SettingsForm
         t={{ ...d.settings, common: d.common }}
         initial={{
-          storeNameEn: s?.storeNameEn ?? "VG Deal",
-          storeNameZh: s?.storeNameZh ?? "VG Deal",
+          storeNameEn: s?.storeNameEn ?? "VG Connect",
+          storeNameZh: s?.storeNameZh ?? "VG Connect",
           taglineEn: s?.taglineEn ?? "",
           taglineZh: s?.taglineZh ?? "",
           phone: s?.phone ?? "",

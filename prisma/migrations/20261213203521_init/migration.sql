@@ -196,8 +196,8 @@ CREATE TABLE "InquiryNote" (
 -- CreateTable
 CREATE TABLE "SiteSetting" (
     "id" TEXT NOT NULL DEFAULT 'site',
-    "storeNameEn" TEXT NOT NULL DEFAULT 'VG Deal',
-    "storeNameZh" TEXT NOT NULL DEFAULT 'VG Deal',
+    "storeNameEn" TEXT NOT NULL DEFAULT 'VG Connect',
+    "storeNameZh" TEXT NOT NULL DEFAULT 'VG Connect',
     "taglineEn" TEXT NOT NULL DEFAULT 'Authorized dealer for Canada''s major carriers.',
     "taglineZh" TEXT NOT NULL DEFAULT '加拿大主要运营商授权经销商',
     "phone" TEXT,

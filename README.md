@@ -1,4 +1,4 @@
-# VG Deal Admin
+# VG Connect Admin
 
 后台 + 内部 API。完整说明见上一级目录的 `README.md`。
 

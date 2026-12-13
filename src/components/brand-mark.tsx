@@ -8,7 +8,7 @@ export function BrandMark() {
       >
         VG
       </span>
-      <span>VG Deal</span>
+      <span>VG Connect</span>
       <span className="text-muted-foreground font-normal">Admin</span>
     </span>
   )

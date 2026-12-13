@@ -83,9 +83,9 @@ async function main() {
       phone: "(416) 555-0123",
       email: "hello@example.com",
       disclaimerEn:
-        "VG Deal is an independent authorized dealer. Carrier names and logos are trademarks of their respective owners. Prices are in CAD and exclude taxes. Offers can change without notice.",
+        "VG Connect, a V.G. Global company, is an independent authorized dealer. Carrier names and logos are trademarks of their respective owners. Prices are in CAD and exclude taxes. Offers can change without notice.",
       disclaimerZh:
-        "VG Deal 为独立授权经销商。运营商名称和标志为各自所有者的商标。价格以加元计，不含税。优惠如有变动，恕不另行通知。",
+        "VG Connect 为 V.G. Global 旗下的独立授权经销商。运营商名称和标志为各自所有者的商标。价格以加元计，不含税。优惠如有变动，恕不另行通知。",
     },
     update: {},
   })
@@ -409,8 +409,8 @@ async function main() {
   if ((await db.store.count()) === 0) {
     await db.store.create({
       data: {
-        nameEn: "VG Deal — Downtown (Sample)",
-        nameZh: "VG Deal 市中心店（示例）",
+        nameEn: "VG Connect — Downtown (Sample)",
+        nameZh: "VG Connect 市中心店（示例）",
         address: "100 Example Street",
         city: "Toronto",
         province: "ON",

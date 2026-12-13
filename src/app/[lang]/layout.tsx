@@ -17,8 +17,8 @@ import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
   title: {
-    template: "%s | VG Deal Admin",
-    default: "VG Deal Admin",
+    template: "%s | VG Connect Admin",
+    default: "VG Connect Admin",
   },
   robots: { index: false, follow: false },
   metadataBase: new URL(process.env.BASE_URL ?? "http://localhost:3001"),

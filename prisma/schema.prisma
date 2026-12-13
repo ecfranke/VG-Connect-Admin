@@ -1,4 +1,4 @@
-// VGDEAL — PostgreSQL schema
+// VG Connect — PostgreSQL schema
 // Only the admin project talks to this database. The public site never connects to it.
 
 datasource db {
@@ -247,8 +247,8 @@ model InquiryNote {
 /// Single-row table for site-wide settings (id is always "site").
 model SiteSetting {
   id           String   @id @default("site")
-  storeNameEn  String   @default("VG Deal")
-  storeNameZh  String   @default("VG Deal")
+  storeNameEn  String   @default("VG Connect")
+  storeNameZh  String   @default("VG Connect")
   taglineEn    String   @default("Authorized dealer for Canada's major carriers.")
   taglineZh    String   @default("加拿大主要运营商授权经销商")
   phone        String?
