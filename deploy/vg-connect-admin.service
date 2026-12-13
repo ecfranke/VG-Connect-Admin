@@ -1,6 +1,6 @@
 # VG Connect Admin — systemd unit (Debian 12/13)
 #
-# Install:
+# Manual install (the deploy script does this for you):
 #   sudo cp deploy/vg-connect-admin.service /etc/systemd/system/
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now vg-connect-admin
@@ -8,7 +8,8 @@
 # Change the listen address/port without editing this file:
 #   sudo systemctl edit vg-connect-admin     → add [Service] Environment=HOST=...
 #
-# App settings (database, keys…) live in /opt/vg-connect/VG_Connect_Admin/.env
+# Installed and updated by scripts/deploy.sh / scripts/update.sh.
+# App settings (database, keys…) live in /opt/vg-connect/admin/shared/.env
 
 [Unit]
 Description=VG Connect Admin (back office + internal API)
@@ -19,7 +20,7 @@ Wants=network-online.target
 Type=simple
 User=vgconnect
 Group=vgconnect
-WorkingDirectory=/opt/vg-connect/VG_Connect_Admin
+WorkingDirectory=/opt/vg-connect/admin/current
 Environment=NODE_ENV=production
 Environment=NEXT_TELEMETRY_DISABLED=1
 # 0.0.0.0 so staff can reach it on the LAN. Port 3001 must NOT be forwarded
@@ -33,7 +34,8 @@ RestartSec=5
 # ── Hardening ───────────────────────────────────────────────────────────────
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=/opt/vg-connect/VG_Connect_Admin/.next
+# Next.js writes its cache inside the release folder
+ReadWritePaths=/opt/vg-connect/admin/releases
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

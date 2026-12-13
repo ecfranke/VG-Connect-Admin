@@ -2,6 +2,7 @@
  * Create (or reset) the OWNER account.
  *
  *   pnpm create-admin --email you@example.com --name "Your Name"
+ *   pnpm create-admin --check-owner   # exit 0 if an active OWNER exists, 3 if not
  *
  * A strong random password is generated and printed ONCE. Pass --password to
  * choose your own (at least 12 characters).
@@ -17,6 +18,15 @@ function arg(name: string) {
 }
 
 async function main() {
+  if (process.argv.includes("--check-owner")) {
+    const db = new PrismaClient()
+    const owners = await db.user.count({
+      where: { role: "OWNER", active: true },
+    })
+    await db.$disconnect()
+    process.exit(owners > 0 ? 0 : 3)
+  }
+
   const email = arg("email")?.trim().toLowerCase()
   const name = arg("name")?.trim() || "Owner"
   const role = (arg("role")?.toUpperCase() ?? "OWNER") as

@@ -17,3 +17,13 @@ pnpm dev              # http://localhost:3001
 | GET | /api/v1/catalog | 已发布的运营商、套餐、优惠、门店、网站设置 |
 | POST | /api/v1/inquiries | 提交询单（校验 + 限速） |
 | GET | /api/v1/health | 健康检查 |
+
+## 部署到服务器（Debian 12/13）
+
+```bash
+cp .env.example .env    # 填好
+sudo bash scripts/deploy.sh   # 一键部署
+sudo bash scripts/update.sh   # 以后一键更新（失败自动回滚）
+```
+
+详细说明见上一级目录的 `README.md`。
