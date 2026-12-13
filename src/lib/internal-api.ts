@@ -33,17 +33,38 @@ export function rejectUnlessInternal(req: Request): NextResponse | null {
     .map((s) => s.trim())
     .filter(Boolean)
   if (allowList.length > 0) {
-    // Only trust x-forwarded-for when you run behind your own reverse proxy
-    const ip =
-      req.headers.get("x-real-ip") ??
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-      ""
-    if (!allowList.includes(ip)) {
-      return NextResponse.json({ error: "forbidden" }, { status: 403 })
+    // Next.js keeps whatever X-Forwarded-For the client sends, so the caller's
+    // IP can only be trusted when a reverse proxy you control sits in front of
+    // the admin and appends the real address (ADMIN_TRUST_PROXY=true). We then
+    // read the LAST entry — the one your proxy added. Without a proxy this
+    // check is skipped; the firewall (see deploy/) does the IP filtering.
+    if (process.env.ADMIN_TRUST_PROXY === "true") {
+      const chain = (req.headers.get("x-forwarded-for") ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+      const ip = normalizeIp(chain.at(-1) ?? "")
+      if (!allowList.map(normalizeIp).includes(ip)) {
+        return NextResponse.json({ error: "forbidden" }, { status: 403 })
+      }
+    } else if (!warnedNoProxy) {
+      warnedNoProxy = true
+      console.warn(
+        "INTERNAL_API_ALLOWED_IPS is set but ADMIN_TRUST_PROXY is not 'true': " +
+          "the app-level IP check is skipped (headers can't be trusted without a proxy). " +
+          "Restrict port access with the firewall rules in deploy/."
+      )
     }
   }
 
   return null
+}
+
+let warnedNoProxy = false
+
+/** "::ffff:127.0.0.1" → "127.0.0.1" so IPv4-mapped addresses match */
+function normalizeIp(ip: string) {
+  return ip.replace(/^::ffff:/i, "").toLowerCase()
 }
 
 export function hashIp(ip: string | null | undefined) {

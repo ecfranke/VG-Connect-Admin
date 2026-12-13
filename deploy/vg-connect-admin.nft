@@ -1,0 +1,36 @@
+#!/usr/sbin/nft -f
+# Only let trusted addresses reach the admin on port 3001.
+# Everything else on the machine is untouched (separate table).
+#
+# 1. Edit the two sets below for your network.
+# 2. sudo mkdir -p /etc/nftables.d && sudo cp deploy/vg-connect-admin.nft /etc/nftables.d/
+# 3. Make sure /etc/nftables.conf contains:   include "/etc/nftables.d/*.nft"
+# 4. sudo systemctl enable --now nftables && sudo nft -f /etc/nftables.conf
+# Check:  sudo nft list table inet vg_connect_admin
+#
+# In a Proxmox LXC container nftables may not be allowed; use the Proxmox
+# firewall for the container instead (Datacenter → container → Firewall).
+
+table inet vg_connect_admin
+delete table inet vg_connect_admin
+
+table inet vg_connect_admin {
+  # Staff LAN and the web server. Same machine? 127.0.0.1 already covers the web.
+  set allowed_v4 {
+    type ipv4_addr
+    flags interval
+    elements = { 127.0.0.1, 192.168.1.0/24 }
+  }
+  set allowed_v6 {
+    type ipv6_addr
+    flags interval
+    elements = { ::1 }
+  }
+
+  chain input {
+    type filter hook input priority filter; policy accept;
+    tcp dport 3001 ip saddr @allowed_v4 accept
+    tcp dport 3001 ip6 saddr @allowed_v6 accept
+    tcp dport 3001 drop
+  }
+}
