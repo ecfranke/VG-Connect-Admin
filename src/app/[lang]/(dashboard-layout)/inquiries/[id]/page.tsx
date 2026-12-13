@@ -1,0 +1,200 @@
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { ChevronLeft, Mail, Phone } from "lucide-react"
+
+import type { LocaleType } from "@/types"
+import type { Metadata } from "next"
+
+import { dateTime, phone } from "@/lib/format"
+import { getDictionary } from "@/lib/get-dictionary"
+import { guard } from "@/lib/guard"
+import { db } from "@/lib/prisma"
+
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { InquiryControls, NoteForm } from "./_components/inquiry-controls"
+import { Forbidden } from "@/components/admin/forbidden"
+import { PageBody, PageHeader } from "@/components/admin/page-header"
+import { StatusBadge } from "@/components/admin/status-badge"
+
+export const metadata: Metadata = { title: "Inquiry" }
+export const dynamic = "force-dynamic"
+
+export default async function InquiryPage(props: {
+  params: Promise<{ lang: string; id: string }>
+}) {
+  const { id } = await props.params
+  const lang = (await props.params).lang as LocaleType
+  const d = await getDictionary(lang)
+  if (!(await guard())) return <Forbidden locale={lang} />
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
+
+  const [q, staff] = await Promise.all([
+    db.inquiry.findUnique({
+      where: { id },
+      include: {
+        notes: {
+          orderBy: { createdAt: "desc" },
+          include: { author: { select: { name: true } } },
+        },
+      },
+    }),
+    db.user.findMany({
+      where: { active: true },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+  ])
+  if (!q) notFound()
+
+  const rows: [string, React.ReactNode][] = [
+    [d.inquiries.type, d.inquiryType[q.type]],
+    [d.inquiries.plan, q.planTitle ?? "—"],
+    [d.inquiries.carrier, q.carrierName ?? "—"],
+    [d.inquiries.postalCode, q.postalCode ?? "—"],
+    [d.inquiries.preferredContact, q.preferredContact],
+    [
+      d.inquiries.preferredLanguage,
+      q.preferredLanguage === "zh" ? "中文" : "English",
+    ],
+    [d.inquiries.bestTime, q.bestTime ?? "—"],
+    [d.inquiries.consent, q.consent ? d.common.yes : d.common.no],
+    [d.inquiries.received, dateTime(q.createdAt, lang)],
+  ]
+
+  return (
+    <PageBody>
+      <PageHeader
+        back={
+          <Button
+            variant="link"
+            className="h-auto p-0 text-muted-foreground"
+            asChild
+          >
+            <Link href={`/${lang}/inquiries`}>
+              <ChevronLeft className="me-1 size-4 rtl:rotate-180" aria-hidden />
+              {d.inquiries.title}
+            </Link>
+          </Button>
+        }
+        title={q.name}
+        subtitle={`${d.inquiries.reference} ${q.reference}`}
+        actions={
+          <StatusBadge status={q.status} label={d.inquiryStatus[q.status]} />
+        }
+      />
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 lg:col-span-2 content-start">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{d.inquiries.contact}</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2">
+              <Button asChild>
+                <a href={`tel:${q.phone}`}>
+                  <Phone className="me-2 size-4" aria-hidden />
+                  {d.inquiries.call} {phone(q.phone)}
+                </a>
+              </Button>
+              {q.email && (
+                <Button variant="outline" asChild>
+                  <a
+                    href={`mailto:${q.email}?subject=${encodeURIComponent(q.reference)}`}
+                  >
+                    <Mail className="me-2 size-4" aria-hidden />
+                    {q.email}
+                  </a>
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{d.inquiries.details}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                {rows.map(([k, v]) => (
+                  <div key={k} className="grid gap-0.5">
+                    <dt className="text-xs text-muted-foreground">{k}</dt>
+                    <dd className="text-sm">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              {q.message && (
+                <div className="mt-5 grid gap-1">
+                  <p className="text-xs text-muted-foreground">
+                    {d.inquiries.message}
+                  </p>
+                  {/* Rendered as plain text — React escapes it, never HTML */}
+                  <p className="whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm">
+                    {q.message}
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{d.inquiries.notes}</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <NoteForm
+                inquiryId={q.id}
+                t={{
+                  addNote: d.inquiries.addNote,
+                  placeholder: d.inquiries.notePlaceholder,
+                  saved: d.common.saved,
+                  error: d.common.error,
+                }}
+              />
+              {q.notes.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {d.inquiries.noNotes}
+                </p>
+              ) : (
+                <ol className="grid gap-3">
+                  {q.notes.map((n) => (
+                    <li key={n.id} className="rounded-lg border p-3">
+                      <p className="whitespace-pre-wrap text-sm">{n.body}</p>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {n.author?.name ?? "—"} · {dateTime(n.createdAt, lang)}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="content-start h-fit">
+          <CardHeader>
+            <CardTitle className="text-base">
+              {d.inquiries.updateStatus}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <InquiryControls
+              id={q.id}
+              status={q.status}
+              assignedToId={q.assignedToId}
+              staff={staff}
+              t={{
+                status: d.common.status,
+                assignedTo: d.inquiries.assignedTo,
+                unassigned: d.inquiries.unassigned,
+                statuses: d.inquiryStatus,
+                saved: d.common.saved,
+                error: d.common.error,
+              }}
+            />
+          </CardContent>
+        </Card>
+      </div>
+    </PageBody>
+  )
+}

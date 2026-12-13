@@ -1,0 +1,273 @@
+// VGDEAL — PostgreSQL schema
+// Only the admin project talks to this database. The public site never connects to it.
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  STAFF
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PaymentOption {
+  BYOD // Bring your own device
+  FINANCING // Phone financing / device return
+  PREPAID
+}
+
+enum InternetTech {
+  FIBRE
+  CABLE
+  DSL
+  FIXED_WIRELESS
+  SATELLITE
+}
+
+enum InquiryType {
+  MOBILE
+  INTERNET
+  GENERAL
+}
+
+enum InquiryStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  WON
+  LOST
+  SPAM
+}
+
+model User {
+  id                 String    @id @default(uuid())
+  name               String
+  email              String    @unique
+  passwordHash       String
+  role               Role      @default(STAFF)
+  active             Boolean   @default(true)
+  failedLoginCount   Int       @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  inquiryNotes InquiryNote[]
+  auditLogs    AuditLog[]
+}
+
+/// A carrier/brand the store is authorized to sell. Admins can add their own.
+model Carrier {
+  id         String   @id @default(uuid())
+  slug       String   @unique
+  name       String
+  nameZh     String?
+  /// Optional parent brand, e.g. "Rogers" for "Fido"
+  parentName String?
+  /// Hex colour used for the small brand dot on the public site
+  brandColor String   @default("#1d1d1f")
+  /// URL of an authorized logo asset (leave empty to show the name only)
+  logoUrl    String?
+  sortOrder  Int      @default(0)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  mobilePlans   MobilePlan[]
+  internetPlans InternetPlan[]
+  promotions    Promotion[]
+}
+
+model MobilePlan {
+  id             String        @id @default(uuid())
+  carrierId      String
+  carrier        Carrier       @relation(fields: [carrierId], references: [id], onDelete: Restrict)
+  titleEn        String
+  titleZh        String?
+  /// e.g. "100 GB", "Unlimited"
+  dataEn         String
+  dataZh         String?
+  network        String        @default("5G")
+  paymentOption  PaymentOption @default(BYOD)
+  /// Regular monthly price in CAD
+  price          Decimal       @db.Decimal(8, 2)
+  /// Promotional monthly price, if any
+  promoPrice     Decimal?      @db.Decimal(8, 2)
+  promoMonths    Int?
+  contractMonths Int?
+  featuresEn     String[]
+  featuresZh     String[]
+  badgeEn        String?
+  badgeZh        String?
+  /// Fine print shown under the price (taxes, AutoPay, etc.)
+  finePrintEn    String?
+  finePrintZh    String?
+  featured       Boolean       @default(false)
+  status         PublishStatus @default(DRAFT)
+  sortOrder      Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([status, featured])
+  @@index([carrierId])
+}
+
+model InternetPlan {
+  id             String        @id @default(uuid())
+  carrierId      String
+  carrier        Carrier       @relation(fields: [carrierId], references: [id], onDelete: Restrict)
+  titleEn        String
+  titleZh        String?
+  technology     InternetTech  @default(FIBRE)
+  downloadMbps   Int
+  uploadMbps     Int
+  /// e.g. "Unlimited"
+  dataCapEn      String        @default("Unlimited")
+  dataCapZh      String?
+  price          Decimal       @db.Decimal(8, 2)
+  promoPrice     Decimal?      @db.Decimal(8, 2)
+  promoMonths    Int?
+  contractMonths Int?
+  featuresEn     String[]
+  featuresZh     String[]
+  badgeEn        String?
+  badgeZh        String?
+  finePrintEn    String?
+  finePrintZh    String?
+  featured       Boolean       @default(false)
+  status         PublishStatus @default(DRAFT)
+  sortOrder      Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([status, featured])
+  @@index([carrierId])
+}
+
+/// A deal/promotion banner shown on the Deals page and home page.
+model Promotion {
+  id            String        @id @default(uuid())
+  carrierId     String?
+  carrier       Carrier?      @relation(fields: [carrierId], references: [id], onDelete: SetNull)
+  titleEn       String
+  titleZh       String?
+  subtitleEn    String?
+  subtitleZh    String?
+  bodyEn        String?
+  bodyZh        String?
+  /// "mobile" | "internet" | "bundle" — drives which inquiry form the CTA opens
+  category      String        @default("mobile")
+  ctaLabelEn    String?
+  ctaLabelZh    String?
+  /// "light" | "dark" | "accent" tile theme on the public site
+  theme         String        @default("light")
+  startsAt      DateTime?
+  endsAt        DateTime?
+  featured      Boolean       @default(false)
+  status        PublishStatus @default(DRAFT)
+  sortOrder     Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([status, featured])
+}
+
+model Store {
+  id         String   @id @default(uuid())
+  nameEn     String
+  nameZh     String?
+  address    String
+  city       String
+  province   String   @default("ON")
+  postalCode String?
+  phone      String?
+  hoursEn    String?
+  hoursZh    String?
+  mapUrl     String?
+  active     Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Inquiry {
+  id                String        @id @default(uuid())
+  /// Short human-friendly reference shown to the customer, e.g. "VG-7K3Q2M"
+  reference         String        @unique
+  type              InquiryType
+  /// Snapshot of what the customer picked, so later plan edits don't change history
+  planId            String?
+  planTitle         String?
+  carrierName       String?
+  name              String
+  phone             String
+  email             String?
+  postalCode        String?
+  preferredContact  String        @default("phone")
+  preferredLanguage String        @default("en")
+  bestTime          String?
+  message           String?
+  status            InquiryStatus @default(NEW)
+  assignedToId      String?
+  /// SHA-256 of client IP + salt (never the raw IP)
+  ipHash            String?
+  userAgent         String?
+  consent           Boolean       @default(false)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  notes InquiryNote[]
+
+  @@index([status, createdAt])
+  @@index([ipHash, createdAt])
+}
+
+model InquiryNote {
+  id        String   @id @default(uuid())
+  inquiryId String
+  inquiry   Inquiry  @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  body      String
+  createdAt DateTime @default(now())
+}
+
+/// Single-row table for site-wide settings (id is always "site").
+model SiteSetting {
+  id           String   @id @default("site")
+  storeNameEn  String   @default("VG Deal")
+  storeNameZh  String   @default("VG Deal")
+  taglineEn    String   @default("Authorized dealer for Canada's major carriers.")
+  taglineZh    String   @default("加拿大主要运营商授权经销商")
+  phone        String?
+  email        String?
+  /// Shown in the footer: "Authorized dealer for …"
+  disclaimerEn String?
+  disclaimerZh String?
+  updatedAt    DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  detail    Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, createdAt])
+}

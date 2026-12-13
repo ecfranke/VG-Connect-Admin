@@ -1,0 +1,170 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+import { z } from "zod"
+
+import {
+  CarrierSchema,
+  InternetPlanSchema,
+  MobilePlanSchema,
+  PromotionSchema,
+  SiteSettingSchema,
+  StoreSchema,
+} from "@/schemas/catalog-schema"
+
+import { audit, authenticateUser } from "@/lib/auth"
+import { db } from "@/lib/prisma"
+import { revalidateWeb } from "@/lib/revalidate-web"
+
+export type ActionResult =
+  | { ok: true; id?: string }
+  | { ok: false; error: string; fields?: Record<string, string[]> }
+
+const EDITORS = ["OWNER", "ADMIN"] as const
+
+async function run<T extends z.ZodTypeAny>(
+  schema: T,
+  input: unknown,
+  fn: (data: z.output<T>, userId: string) => Promise<string | undefined>
+): Promise<ActionResult> {
+  let userId: string
+  try {
+    userId = (await authenticateUser([...EDITORS])).id
+  } catch {
+    return { ok: false, error: "forbidden" }
+  }
+  const parsed = schema.safeParse(input)
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "validation",
+      fields: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+    }
+  }
+  try {
+    const id = await fn(parsed.data, userId)
+    revalidatePath("/", "layout")
+    revalidateWeb()
+    return { ok: true, id }
+  } catch (e) {
+    const code = (e as { code?: string })?.code
+    if (code === "P2002") return { ok: false, error: "duplicate" }
+    if (code === "P2003") return { ok: false, error: "in_use" }
+    console.error(e)
+    return { ok: false, error: "server" }
+  }
+}
+
+/* ── Carriers ─────────────────────────────────────────────────────────── */
+
+export async function saveCarrier(input: unknown) {
+  return run(CarrierSchema, input, async ({ id, ...data }, userId) => {
+    const row = id
+      ? await db.carrier.update({ where: { id }, data })
+      : await db.carrier.create({ data })
+    await audit(userId, id ? "update" : "create", "Carrier", row.id, {
+      name: row.name,
+    })
+    return row.id
+  })
+}
+
+export async function deleteCarrier(id: string) {
+  return run(z.string().uuid(), id, async (carrierId, userId) => {
+    const [m, i] = await Promise.all([
+      db.mobilePlan.count({ where: { carrierId } }),
+      db.internetPlan.count({ where: { carrierId } }),
+    ])
+    if (m + i > 0) throw Object.assign(new Error("in use"), { code: "P2003" })
+    await db.carrier.delete({ where: { id: carrierId } })
+    await audit(userId, "delete", "Carrier", carrierId)
+    return undefined
+  })
+}
+
+/* ── Plans ────────────────────────────────────────────────────────────── */
+
+export async function saveMobilePlan(input: unknown) {
+  return run(MobilePlanSchema, input, async ({ id, ...data }, userId) => {
+    const row = id
+      ? await db.mobilePlan.update({ where: { id }, data })
+      : await db.mobilePlan.create({ data })
+    await audit(userId, id ? "update" : "create", "MobilePlan", row.id, {
+      title: row.titleEn,
+      status: row.status,
+    })
+    return row.id
+  })
+}
+
+export async function saveInternetPlan(input: unknown) {
+  return run(InternetPlanSchema, input, async ({ id, ...data }, userId) => {
+    const row = id
+      ? await db.internetPlan.update({ where: { id }, data })
+      : await db.internetPlan.create({ data })
+    await audit(userId, id ? "update" : "create", "InternetPlan", row.id, {
+      title: row.titleEn,
+      status: row.status,
+    })
+    return row.id
+  })
+}
+
+const DeleteSchema = z.object({
+  kind: z.enum(["mobile", "internet", "promotion", "store"]),
+  id: z.string().uuid(),
+})
+
+export async function deleteCatalogItem(input: unknown) {
+  return run(DeleteSchema, input, async ({ kind, id }, userId) => {
+    if (kind === "mobile") await db.mobilePlan.delete({ where: { id } })
+    if (kind === "internet") await db.internetPlan.delete({ where: { id } })
+    if (kind === "promotion") await db.promotion.delete({ where: { id } })
+    if (kind === "store") await db.store.delete({ where: { id } })
+    await audit(userId, "delete", kind, id)
+    return undefined
+  })
+}
+
+/* ── Deals ────────────────────────────────────────────────────────────── */
+
+export async function savePromotion(input: unknown) {
+  return run(PromotionSchema, input, async ({ id, ...data }, userId) => {
+    const row = id
+      ? await db.promotion.update({ where: { id }, data })
+      : await db.promotion.create({ data })
+    await audit(userId, id ? "update" : "create", "Promotion", row.id, {
+      title: row.titleEn,
+      status: row.status,
+    })
+    return row.id
+  })
+}
+
+/* ── Stores ───────────────────────────────────────────────────────────── */
+
+export async function saveStore(input: unknown) {
+  return run(StoreSchema, input, async ({ id, ...data }, userId) => {
+    const row = id
+      ? await db.store.update({ where: { id }, data })
+      : await db.store.create({ data })
+    await audit(userId, id ? "update" : "create", "Store", row.id, {
+      name: row.nameEn,
+    })
+    return row.id
+  })
+}
+
+/* ── Site settings ────────────────────────────────────────────────────── */
+
+export async function saveSiteSettings(input: unknown) {
+  return run(SiteSettingSchema, input, async (data, userId) => {
+    await db.siteSetting.upsert({
+      where: { id: "site" },
+      create: { id: "site", ...data },
+      update: data,
+    })
+    await audit(userId, "update", "SiteSetting", "site")
+    return "site"
+  })
+}

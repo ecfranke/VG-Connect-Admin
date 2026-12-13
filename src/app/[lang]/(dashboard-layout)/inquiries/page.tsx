@@ -1,0 +1,244 @@
+import Link from "next/link"
+
+import type { LocaleType } from "@/types"
+import type { InquiryStatus, Prisma } from "@prisma/client"
+import type { Metadata } from "next"
+
+import { dateTime, phone } from "@/lib/format"
+import { getDictionary } from "@/lib/get-dictionary"
+import { guard } from "@/lib/guard"
+import { db } from "@/lib/prisma"
+import { cn } from "@/lib/utils"
+
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { Forbidden } from "@/components/admin/forbidden"
+import { PageBody, PageHeader } from "@/components/admin/page-header"
+import { StatusBadge } from "@/components/admin/status-badge"
+
+export const metadata: Metadata = { title: "Inquiries" }
+export const dynamic = "force-dynamic"
+
+const STATUSES: InquiryStatus[] = [
+  "NEW",
+  "CONTACTED",
+  "QUALIFIED",
+  "WON",
+  "LOST",
+  "SPAM",
+]
+const PAGE_SIZE = 25
+
+export default async function InquiriesPage(props: {
+  params: Promise<{ lang: string }>
+  searchParams: Promise<{ status?: string; q?: string; page?: string }>
+}) {
+  const lang = (await props.params).lang as LocaleType
+  const sp = await props.searchParams
+  const d = await getDictionary(lang)
+  if (!(await guard())) return <Forbidden locale={lang} />
+
+  const status = STATUSES.includes(sp.status as InquiryStatus)
+    ? (sp.status as InquiryStatus)
+    : undefined
+  const q = (sp.q ?? "").trim().slice(0, 100)
+  const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1)
+
+  const where: Prisma.InquiryWhereInput = {
+    ...(status ? { status } : { status: { not: "SPAM" } }),
+    ...(q
+      ? {
+          OR: [
+            { name: { contains: q, mode: "insensitive" } },
+            { email: { contains: q, mode: "insensitive" } },
+            { phone: { contains: q.replace(/\D/g, "") || q } },
+            { reference: { contains: q.toUpperCase() } },
+          ],
+        }
+      : {}),
+  }
+
+  const [rows, total, counts] = await Promise.all([
+    db.inquiry.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    }),
+    db.inquiry.count({ where }),
+    db.inquiry.groupBy({ by: ["status"], _count: true }),
+  ])
+  const countOf = (s: InquiryStatus) =>
+    counts.find((c) => c.status === s)?._count ?? 0
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  const href = (next: Record<string, string | undefined>) => {
+    const params = new URLSearchParams()
+    const merged = { status, q: q || undefined, ...next }
+    for (const [k, v] of Object.entries(merged)) if (v) params.set(k, v)
+    const s = params.toString()
+    return `/${lang}/inquiries${s ? `?${s}` : ""}`
+  }
+
+  return (
+    <PageBody>
+      <PageHeader title={d.inquiries.title} subtitle={d.inquiries.subtitle} />
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <nav aria-label={d.common.status} className="flex flex-wrap gap-1.5">
+          <FilterChip
+            href={href({ status: undefined, page: undefined })}
+            active={!status}
+          >
+            {d.common.all}
+          </FilterChip>
+          {STATUSES.map((s) => (
+            <FilterChip
+              key={s}
+              href={href({ status: s, page: undefined })}
+              active={status === s}
+            >
+              {d.inquiryStatus[s]}
+              <span className="ms-1.5 tabular-nums opacity-70">
+                {countOf(s)}
+              </span>
+            </FilterChip>
+          ))}
+        </nav>
+        <form className="flex gap-2" role="search">
+          {status && <input type="hidden" name="status" value={status} />}
+          <Input
+            name="q"
+            defaultValue={q}
+            placeholder={d.inquiries.searchPlaceholder}
+            aria-label={d.common.search}
+            className="w-full lg:w-72"
+          />
+          <Button type="submit" variant="secondary">
+            {d.common.search}
+          </Button>
+        </form>
+      </div>
+
+      <Card className="overflow-hidden">
+        {rows.length === 0 ? (
+          <p className="p-6 text-sm text-muted-foreground">{d.common.noData}</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="ps-6">{d.inquiries.customer}</TableHead>
+                <TableHead>{d.inquiries.type}</TableHead>
+                <TableHead>{d.inquiries.plan}</TableHead>
+                <TableHead>{d.common.status}</TableHead>
+                <TableHead>{d.inquiries.reference}</TableHead>
+                <TableHead className="pe-6 text-end">
+                  {d.inquiries.received}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.id} className="relative">
+                  <TableCell className="ps-6">
+                    <Link
+                      href={`/${lang}/inquiries/${r.id}`}
+                      className="font-medium after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                    >
+                      {r.name}
+                    </Link>
+                    <div className="text-xs text-muted-foreground">
+                      {phone(r.phone)}
+                    </div>
+                  </TableCell>
+                  <TableCell>{d.inquiryType[r.type]}</TableCell>
+                  <TableCell className="max-w-56">
+                    <div className="truncate">{r.planTitle ?? "—"}</div>
+                    {r.carrierName && (
+                      <div className="text-xs text-muted-foreground">
+                        {r.carrierName}
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge
+                      status={r.status}
+                      label={d.inquiryStatus[r.status]}
+                    />
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {r.reference}
+                  </TableCell>
+                  <TableCell className="pe-6 text-end text-xs text-muted-foreground whitespace-nowrap">
+                    {dateTime(r.createdAt, lang)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
+
+      {pages > 1 && (
+        <nav
+          className="flex items-center justify-end gap-2 text-sm"
+          aria-label="Pagination"
+        >
+          <Button variant="outline" size="sm" asChild disabled={page <= 1}>
+            <Link
+              aria-disabled={page <= 1}
+              href={href({ page: String(Math.max(1, page - 1)) })}
+            >
+              {d.common.previous}
+            </Link>
+          </Button>
+          <span className="tabular-nums text-muted-foreground">
+            {page} / {pages}
+          </span>
+          <Button variant="outline" size="sm" asChild disabled={page >= pages}>
+            <Link
+              aria-disabled={page >= pages}
+              href={href({ page: String(Math.min(pages, page + 1)) })}
+            >
+              {d.common.next}
+            </Link>
+          </Button>
+        </nav>
+      )}
+    </PageBody>
+  )
+}
+
+function FilterChip({
+  href,
+  active,
+  children,
+}: {
+  href: string
+  active: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "inline-flex h-8 items-center rounded-full border px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        active
+          ? "border-foreground bg-foreground text-background"
+          : "bg-background hover:bg-accent"
+      )}
+    >
+      {children}
+    </Link>
+  )
+}

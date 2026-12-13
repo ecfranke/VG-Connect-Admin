@@ -1,0 +1,82 @@
+import { notFound } from "next/navigation"
+
+import type { InternetPlanInput } from "@/schemas/catalog-schema"
+import type { LocaleType } from "@/types"
+import type { Metadata } from "next"
+
+import { getDictionary } from "@/lib/get-dictionary"
+import { EDITOR_ROLES, guard } from "@/lib/guard"
+import { db } from "@/lib/prisma"
+
+import { InternetPlanForm } from "../_components/internet-plan-form"
+import { Forbidden } from "@/components/admin/forbidden"
+import { PageBody } from "@/components/admin/page-header"
+
+export const metadata: Metadata = { title: "Home Internet Plan" }
+export const dynamic = "force-dynamic"
+
+export default async function InternetPlanEditPage(props: {
+  params: Promise<{ lang: string; id: string }>
+}) {
+  const { id } = await props.params
+  const lang = (await props.params).lang as LocaleType
+  const d = await getDictionary(lang)
+  if (!(await guard(EDITOR_ROLES))) return <Forbidden locale={lang} />
+
+  const isNew = id === "new"
+  if (!isNew && !/^[0-9a-f-]{36}$/i.test(id)) notFound()
+
+  const [plan, carriers] = await Promise.all([
+    isNew ? null : db.internetPlan.findUnique({ where: { id } }),
+    db.carrier.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
+  ])
+  if (!isNew && !plan) notFound()
+
+  const initial: InternetPlanInput | undefined = plan
+    ? {
+        carrierId: plan.carrierId,
+        titleEn: plan.titleEn,
+        titleZh: plan.titleZh ?? "",
+        technology: plan.technology,
+        downloadMbps: plan.downloadMbps,
+        uploadMbps: plan.uploadMbps,
+        dataCapEn: plan.dataCapEn,
+        dataCapZh: plan.dataCapZh ?? "",
+        price: String(plan.price) as never,
+        promoPrice:
+          plan.promoPrice != null ? (String(plan.promoPrice) as never) : "",
+        promoMonths: plan.promoMonths ?? "",
+        contractMonths: plan.contractMonths ?? "",
+        featuresEn: plan.featuresEn.join("\n"),
+        featuresZh: plan.featuresZh.join("\n"),
+        badgeEn: plan.badgeEn ?? "",
+        badgeZh: plan.badgeZh ?? "",
+        finePrintEn: plan.finePrintEn ?? "",
+        finePrintZh: plan.finePrintZh ?? "",
+        featured: plan.featured,
+        status: plan.status,
+        sortOrder: plan.sortOrder,
+      }
+    : undefined
+
+  return (
+    <PageBody>
+      <InternetPlanForm
+        lang={lang}
+        id={plan?.id}
+        initial={initial}
+        carriers={carriers.map((c) => ({
+          id: c.id,
+          name: c.name,
+          color: c.brandColor,
+        }))}
+        d={{
+          plans: d.plans,
+          common: d.common,
+          status: d.status,
+          internetTech: d.internetTech,
+        }}
+      />
+    </PageBody>
+  )
+}

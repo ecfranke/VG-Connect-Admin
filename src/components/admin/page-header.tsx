@@ -1,0 +1,30 @@
+import type { ReactNode } from "react"
+
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+  back,
+}: {
+  title: string
+  subtitle?: string
+  actions?: ReactNode
+  back?: ReactNode
+}) {
+  return (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="space-y-1">
+        {back}
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        {subtitle && (
+          <p className="text-sm text-muted-foreground">{subtitle}</p>
+        )}
+      </div>
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    </div>
+  )
+}
+
+export function PageBody({ children }: { children: ReactNode }) {
+  return <div className="container grid gap-6 p-4 md:p-6">{children}</div>
+}

@@ -1,0 +1,80 @@
+import { json, rejectUnlessInternal } from "@/lib/internal-api"
+import { db } from "@/lib/prisma"
+
+export const dynamic = "force-dynamic"
+
+const num = (d: unknown) => (d == null ? null : Number(d))
+
+/**
+ * Everything the public website needs, in one call:
+ * carriers, published plans, live deals, stores and site settings.
+ * Only PUBLISHED / active rows are returned — drafts never leave the admin.
+ */
+export async function GET(req: Request) {
+  const rejected = rejectUnlessInternal(req)
+  if (rejected) return rejected
+
+  const now = new Date()
+  const [carriers, mobilePlans, internetPlans, promotions, stores, settings] =
+    await Promise.all([
+      db.carrier.findMany({
+        where: { active: true },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          nameZh: true,
+          parentName: true,
+          brandColor: true,
+          logoUrl: true,
+        },
+      }),
+      db.mobilePlan.findMany({
+        where: { status: "PUBLISHED", carrier: { active: true } },
+        orderBy: [{ sortOrder: "asc" }, { price: "asc" }],
+      }),
+      db.internetPlan.findMany({
+        where: { status: "PUBLISHED", carrier: { active: true } },
+        orderBy: [{ sortOrder: "asc" }, { price: "asc" }],
+      }),
+      db.promotion.findMany({
+        where: {
+          status: "PUBLISHED",
+          AND: [
+            { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+            { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+          ],
+        },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      }),
+      db.store.findMany({
+        where: { active: true },
+        orderBy: [{ sortOrder: "asc" }, { nameEn: "asc" }],
+      }),
+      db.siteSetting.findUnique({ where: { id: "site" } }),
+    ])
+
+  const strip = <T extends { createdAt: Date; updatedAt: Date }>(row: T) => {
+    const { createdAt: _c, updatedAt: _u, ...rest } = row
+    return rest
+  }
+
+  return json({
+    generatedAt: now.toISOString(),
+    settings: settings ? strip(settings as never) : null,
+    carriers,
+    mobilePlans: mobilePlans.map((p) => ({
+      ...strip(p),
+      price: num(p.price),
+      promoPrice: num(p.promoPrice),
+    })),
+    internetPlans: internetPlans.map((p) => ({
+      ...strip(p),
+      price: num(p.price),
+      promoPrice: num(p.promoPrice),
+    })),
+    promotions: promotions.map(strip),
+    stores: stores.map(strip),
+  })
+}
