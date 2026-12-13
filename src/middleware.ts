@@ -12,6 +12,25 @@ import {
 } from "@/lib/i18n"
 import { ensureRedirectPathname, ensureWithoutPrefix } from "@/lib/utils"
 
+const SAFE_HOST = /^[A-Za-z0-9.-]+(:\d{1,5})?$|^\[[0-9A-Fa-f:.]+\](:\d{1,5})?$/
+
+/**
+ * The address the browser actually used. Behind a reverse proxy (宝塔 Nginx)
+ * or on the LAN, request.nextUrl points at this server's own listen address
+ * (e.g. http://localhost:3000), which visitors can't open.
+ */
+function publicOrigin(request: NextRequest) {
+  const h = request.headers
+  const first = (v: string | null) => v?.split(",")[0]?.trim() || ""
+  let host = first(h.get("x-forwarded-host")) || first(h.get("host"))
+  let proto =
+    first(h.get("x-forwarded-proto")) ||
+    request.nextUrl.protocol.replace(/:$/, "")
+  if (!SAFE_HOST.test(host)) host = request.nextUrl.host
+  if (proto !== "https") proto = "http"
+  return `${proto}://${host}`
+}
+
 function redirect(pathname: string, request: NextRequest) {
   const { search, hash } = request.nextUrl
   let resolvedPathname = pathname
@@ -27,8 +46,7 @@ function redirect(pathname: string, request: NextRequest) {
     resolvedPathname += hash
   }
 
-  const redirectUrl = new URL(resolvedPathname, request.url).toString()
-  return NextResponse.redirect(redirectUrl)
+  return NextResponse.redirect(new URL(resolvedPathname, publicOrigin(request)))
 }
 
 export async function middleware(request: NextRequest) {
