@@ -23,14 +23,13 @@ health_check() {
   [[ $code == 200 ]]
 }
 
-# pg_dump with the connection details passed as PG* environment variables,
-# so the database password never appears in the process list.
-backup_database() {
-  local file=$1 url
+# Connection details from DATABASE_URL as PG* environment variables, so the
+# database password never appears in the process list. Fills PG_ENV.
+load_pg_env() {
+  local url
   url=$(env_get DATABASE_URL "$SHARED/.env")
-  local -a kv
   # shellcheck disable=SC2016  # JS template string, not shell
-  mapfile -d '' kv < <(node -e '
+  mapfile -d '' PG_ENV < <(node -e '
     const u = new URL(process.argv[1]);
     const out = {
       PGHOST: u.searchParams.get("host") || decodeURIComponent(u.hostname) || "localhost",
@@ -42,7 +41,94 @@ backup_database() {
     };
     for (const [k, v] of Object.entries(out)) if (v) process.stdout.write(`${k}=${v}\0`);
   ' "$url")
-  env "${kv[@]}" pg_dump --format=custom --no-owner --file="$file"
+}
+
+# Major version of a pg_dump binary ("pg_dump (PostgreSQL) 18.0 ..." → 18)
+pg_dump_major() {
+  "$1" --version 2>/dev/null | sed -nE 's/^pg_dump \(PostgreSQL\) ([0-9]+).*/\1/p' | head -n 1
+}
+
+# The newest pg_dump on this machine that is at least version $1:
+# Debian/PGDG packages, 宝塔's PostgreSQL, a source build, or the one in PATH.
+find_pg_dump() {
+  local need=$1 best="" best_major=0 cand major
+  for cand in /usr/lib/postgresql/*/bin/pg_dump /www/server/pgsql/bin/pg_dump \
+    /usr/local/pgsql/bin/pg_dump "$(command -v pg_dump 2>/dev/null || true)"; do
+    [[ -n $cand && -x $cand ]] || continue
+    major=$(pg_dump_major "$cand")
+    [[ -n $major ]] || continue
+    if ((major >= need && major > best_major)); then
+      best=$cand
+      best_major=$major
+    fi
+  done
+  printf '%s' "$best" # empty when none qualifies (always succeeds)
+}
+
+# PostgreSQL's official apt repository (apt.postgresql.org), the same way
+# https://wiki.postgresql.org/wiki/Apt sets it up. Only added when the
+# needed postgresql-client-N isn't available from the sources you already have.
+add_pgdg_repo() {
+  local codename key=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+  # shellcheck disable=SC1091
+  codename=$(. /etc/os-release && printf '%s' "$VERSION_CODENAME")
+  [[ -n $codename ]] || die "无法识别系统版本，不能添加 PostgreSQL 官方软件源"
+  info "添加 PostgreSQL 官方软件源（apt.postgresql.org，$codename-pgdg）"
+  apt_install curl ca-certificates
+  install -d -m 0755 /usr/share/postgresql-common/pgdg
+  curl -fsSL -o "$key.tmp" https://www.postgresql.org/media/keys/ACCC4CF8.asc ||
+    die "下载 PostgreSQL 软件源签名密钥失败"
+  mv "$key.tmp" "$key"
+  cat >/etc/apt/sources.list.d/pgdg.sources <<SRC
+Types: deb
+URIs: https://apt.postgresql.org/pub/repos/apt
+Suites: $codename-pgdg
+Architectures: $(dpkg --print-architecture)
+Components: main
+Signed-By: $key
+SRC
+  DEBIAN_FRONTEND=noninteractive apt-get update -qq
+}
+
+apt_has_candidate() {
+  apt-cache policy "$1" 2>/dev/null | grep -qE 'Candidate: [0-9]'
+}
+
+# Makes sure PG_DUMP points at a pg_dump that can back up this server:
+# pg_dump refuses servers newer than itself (e.g. server 18, Debian 13's 17).
+ensure_pg_dump() {
+  apt_install postgresql-client
+  load_pg_env
+  local num major
+  num=$(env "${PG_ENV[@]}" psql -XtAq -c 'show server_version_num' 2>/dev/null | tr -d '[:space:]') || true
+  [[ $num =~ ^[0-9]+$ ]] || die "连不上数据库，无法备份。请检查 .env 里的 DATABASE_URL。"
+  major=$((num / 10000))
+
+  PG_DUMP=$(find_pg_dump "$major")
+  if [[ -n $PG_DUMP ]]; then
+    ok "备份工具：$PG_DUMP（PostgreSQL $(pg_dump_major "$PG_DUMP")，数据库是 $major）"
+    return
+  fi
+
+  info "数据库是 PostgreSQL $major，需要同版本的 pg_dump：安装 postgresql-client-$major"
+  if ! apt_has_candidate "postgresql-client-$major"; then
+    DEBIAN_FRONTEND=noninteractive apt-get update -qq || true
+  fi
+  if ! apt_has_candidate "postgresql-client-$major"; then
+    add_pgdg_repo
+  fi
+  apt_has_candidate "postgresql-client-$major" ||
+    die "软件源里没有 postgresql-client-$major。可加 --skip-backup 跳过备份（不建议）。"
+  apt_install "postgresql-client-$major"
+
+  PG_DUMP=$(find_pg_dump "$major")
+  [[ -n $PG_DUMP ]] || die "装好了 postgresql-client-$major，但仍找不到 $major 版的 pg_dump"
+  ok "备份工具：$PG_DUMP（PostgreSQL $major）"
+}
+
+backup_database() {
+  local file=$1
+  env "${PG_ENV[@]}" "$PG_DUMP" --format=custom --no-owner --file="$file"
 }
 
 before_switch() { # $1 = new release, $2 = previous release ("" on first deploy)
@@ -52,7 +138,7 @@ before_switch() { # $1 = new release, $2 = previous release ("" on first deploy)
     if [[ $SKIP_BACKUP == 1 ]]; then
       warn "已按 --skip-backup 跳过备份"
     else
-      apt_install postgresql-client
+      ensure_pg_dump
       install -d -o root -g root -m 0700 "$APP_DIR/backups"
       local file
       file="$APP_DIR/backups/vgconnect-$(date +%Y%m%d-%H%M%S).dump"
@@ -66,9 +152,8 @@ before_switch() { # $1 = new release, $2 = previous release ("" on first deploy)
       else
         rm -f "$file"
         rm -rf "$new"
-        die "数据库备份失败，已停止更新（旧版本仍在运行）。
-  常见原因：pg_dump 版本比数据库服务器旧。可从 apt.postgresql.org 安装对应版本的 postgresql-client，
-  或确认风险后加 --skip-backup 重新运行。"
+        die "数据库备份失败，已停止更新（旧版本仍在运行）。上面是 pg_dump 的报错。
+  确认风险后可加 --skip-backup 重新运行。"
       fi
     fi
   fi
