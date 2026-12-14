@@ -40,6 +40,10 @@ function makeReference() {
   return `VG-${s}`
 }
 
+const SPAM_NOTE =
+  "系统：表单里隐藏的防机器人栏被填写了，所以自动标为「垃圾信息」。如果这是真实客户，把状态改回「新询单」即可。\n" +
+  "System: the form's hidden anti-bot field was filled in, so this was filed as spam. If it is a real customer, set the status back to New."
+
 export async function POST(req: Request) {
   const rejected = rejectUnlessInternal(req)
   if (rejected) return rejected
@@ -171,6 +175,9 @@ export async function POST(req: Request) {
     }
   }
 
+  const business = input.customerType === "BUSINESS"
+  if (business && (input.companyName ?? "").length < 2) bad.add("companyName")
+
   if (bad.size > 0) {
     return json({ error: "validation", fields: [...bad] }, 422)
   }
@@ -197,6 +204,8 @@ export async function POST(req: Request) {
           planTitle,
           carrierName,
           name: input.name,
+          customerType: input.customerType,
+          companyName: business ? input.companyName : null,
           phone: input.phone,
           email: input.email,
           postalCode: input.postalCode,
@@ -230,6 +239,15 @@ export async function POST(req: Request) {
           consent: input.consent,
           ipHash,
           userAgent: input.userAgent ?? null,
+          // Hidden anti-bot field filled in: keep it, but file it as spam so a
+          // real customer (e.g. browser autofill) can still be found and restored
+          ...(input.suspectedBot
+            ? {
+                status: "SPAM" as const,
+                closedAt: new Date(),
+                notes: { create: { body: SPAM_NOTE } },
+              }
+            : {}),
         },
         select: { reference: true },
       })

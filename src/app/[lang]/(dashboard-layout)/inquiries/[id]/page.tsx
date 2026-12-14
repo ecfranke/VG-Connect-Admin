@@ -14,6 +14,7 @@ import { purgeDate, purgeExpiredIdData } from "@/lib/sensitive"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { DeleteInquiryButton } from "../_components/delete-inquiries"
 import { AccountNumber } from "./_components/account-number"
 import { IdPanel } from "./_components/id-panel"
 import { InquiryControls, NoteForm } from "./_components/inquiry-controls"
@@ -30,7 +31,8 @@ export default async function InquiryPage(props: {
   const { id } = await props.params
   const lang = (await props.params).lang as LocaleType
   const d = await getDictionary(lang)
-  if (!(await guard())) return <Forbidden locale={lang} />
+  const me = await guard()
+  if (!me) return <Forbidden locale={lang} />
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
   await purgeExpiredIdData()
 
@@ -54,6 +56,18 @@ export default async function InquiryPage(props: {
 
   const rows: [string, React.ReactNode][] = [
     [d.inquiries.type, d.inquiryType[q.type]],
+    [
+      d.inquiries.customerType,
+      q.customerType === "BUSINESS"
+        ? d.inquiries.business
+        : d.inquiries.personal,
+    ],
+    ...(q.companyName
+      ? ([[d.inquiries.companyName, q.companyName]] as [
+          string,
+          React.ReactNode,
+        ][])
+      : []),
     [d.inquiries.plan, q.planTitle ?? "—"],
     [d.inquiries.carrier, q.carrierName ?? "—"],
     ...(q.planBilling
@@ -120,7 +134,7 @@ export default async function InquiryPage(props: {
             </Link>
           </Button>
         }
-        title={q.name}
+        title={q.companyName ? `${q.name} · ${q.companyName}` : q.name}
         subtitle={`${d.inquiries.reference} ${q.reference}`}
         actions={
           <StatusBadge status={q.status} label={d.inquiryStatus[q.status]} />
@@ -346,6 +360,19 @@ export default async function InquiryPage(props: {
                 error: d.common.error,
               }}
             />
+            {me.role === "OWNER" && (
+              <div className="mt-6 border-t pt-4">
+                <DeleteInquiryButton
+                  id={q.id}
+                  reference={q.reference}
+                  listHref={`/${lang}/inquiries`}
+                  t={{
+                    ...d.inquiries.remove,
+                    error: d.common.error,
+                  }}
+                />
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

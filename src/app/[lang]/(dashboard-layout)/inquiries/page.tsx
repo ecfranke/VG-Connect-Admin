@@ -22,6 +22,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import {
+  BulkDeleteBar,
+  SelectAll,
+  SelectRow,
+  SelectionProvider,
+} from "./_components/delete-inquiries"
 import { Forbidden } from "@/components/admin/forbidden"
 import { MobileList } from "@/components/admin/mobile-list"
 import { PageBody, PageHeader } from "@/components/admin/page-header"
@@ -47,7 +53,13 @@ export default async function InquiriesPage(props: {
   const lang = (await props.params).lang as LocaleType
   const sp = await props.searchParams
   const d = await getDictionary(lang)
-  if (!(await guard())) return <Forbidden locale={lang} />
+  const me = await guard()
+  if (!me) return <Forbidden locale={lang} />
+  const canDelete = me.role === "OWNER"
+  const deleteText = {
+    ...d.inquiries.remove,
+    error: d.common.error,
+  }
   await purgeExpiredIdData()
 
   const status = STATUSES.includes(sp.status as InquiryStatus)
@@ -62,6 +74,7 @@ export default async function InquiriesPage(props: {
       ? {
           OR: [
             { name: { contains: q, mode: "insensitive" } },
+            { companyName: { contains: q, mode: "insensitive" } },
             { email: { contains: q, mode: "insensitive" } },
             { phone: { contains: q.replace(/\D/g, "") || q } },
             { reference: { contains: q.toUpperCase() } },
@@ -132,88 +145,116 @@ export default async function InquiriesPage(props: {
         </form>
       </div>
 
-      <Card className="overflow-hidden">
-        {rows.length === 0 ? (
-          <p className="p-6 text-sm text-muted-foreground">{d.common.noData}</p>
-        ) : (
-          <>
-            <MobileList
-              items={rows.map((r) => ({
-                id: r.id,
-                href: `/${lang}/inquiries/${r.id}`,
-                title: r.name,
-                trailing: (
-                  <StatusBadge
-                    status={r.status}
-                    label={d.inquiryStatus[r.status]}
-                  />
-                ),
-                meta: [
-                  phone(r.phone),
-                  r.planTitle ?? d.inquiryType[r.type],
-                  dateTime(r.createdAt, lang),
-                ],
-              }))}
-            />
-            <div className="max-md:hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="ps-6">
-                      {d.inquiries.customer}
-                    </TableHead>
-                    <TableHead>{d.inquiries.type}</TableHead>
-                    <TableHead>{d.inquiries.plan}</TableHead>
-                    <TableHead>{d.common.status}</TableHead>
-                    <TableHead>{d.inquiries.reference}</TableHead>
-                    <TableHead className="pe-6 text-end">
-                      {d.inquiries.received}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((r) => (
-                    <TableRow key={r.id} className="relative">
-                      <TableCell className="ps-6">
-                        <Link
-                          href={`/${lang}/inquiries/${r.id}`}
-                          className="font-medium after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
-                        >
-                          {r.name}
-                        </Link>
-                        <div className="text-xs text-muted-foreground">
-                          {phone(r.phone)}
-                        </div>
-                      </TableCell>
-                      <TableCell>{d.inquiryType[r.type]}</TableCell>
-                      <TableCell className="max-w-56">
-                        <div className="truncate">{r.planTitle ?? "—"}</div>
-                        {r.carrierName && (
-                          <div className="text-xs text-muted-foreground">
-                            {r.carrierName}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <StatusBadge
-                          status={r.status}
-                          label={d.inquiryStatus[r.status]}
-                        />
-                      </TableCell>
-                      <TableCell className="font-mono text-xs">
-                        {r.reference}
-                      </TableCell>
-                      <TableCell className="pe-6 text-end text-xs text-muted-foreground whitespace-nowrap">
-                        {dateTime(r.createdAt, lang)}
-                      </TableCell>
+      <SelectionProvider>
+        <Card className="overflow-hidden">
+          {canDelete && <BulkDeleteBar t={deleteText} />}
+          {rows.length === 0 ? (
+            <p className="p-6 text-sm text-muted-foreground">
+              {d.common.noData}
+            </p>
+          ) : (
+            <>
+              <MobileList
+                items={rows.map((r) => ({
+                  id: r.id,
+                  href: `/${lang}/inquiries/${r.id}`,
+                  title: r.companyName
+                    ? `${r.name} · ${r.companyName}`
+                    : r.name,
+                  trailing: (
+                    <StatusBadge
+                      status={r.status}
+                      label={d.inquiryStatus[r.status]}
+                    />
+                  ),
+                  meta: [
+                    phone(r.phone),
+                    r.planTitle ?? d.inquiryType[r.type],
+                    dateTime(r.createdAt, lang),
+                  ],
+                }))}
+              />
+              <div className="max-md:hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      {canDelete && (
+                        <TableHead className="w-10 ps-6">
+                          <SelectAll
+                            ids={rows.map((r) => r.id)}
+                            label={d.inquiries.remove.selectAll}
+                          />
+                        </TableHead>
+                      )}
+                      <TableHead className={canDelete ? "" : "ps-6"}>
+                        {d.inquiries.customer}
+                      </TableHead>
+                      <TableHead>{d.inquiries.type}</TableHead>
+                      <TableHead>{d.inquiries.plan}</TableHead>
+                      <TableHead>{d.common.status}</TableHead>
+                      <TableHead>{d.inquiries.reference}</TableHead>
+                      <TableHead className="pe-6 text-end">
+                        {d.inquiries.received}
+                      </TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </>
-        )}
-      </Card>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((r) => (
+                      <TableRow key={r.id} className="relative">
+                        {canDelete && (
+                          <TableCell className="w-10 ps-6">
+                            <SelectRow
+                              id={r.id}
+                              label={`${d.inquiries.remove.selectRow} ${r.reference}`}
+                            />
+                          </TableCell>
+                        )}
+                        <TableCell className={canDelete ? "" : "ps-6"}>
+                          <Link
+                            href={`/${lang}/inquiries/${r.id}`}
+                            className="font-medium after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                          >
+                            {r.name}
+                          </Link>
+                          {r.companyName && (
+                            <div className="text-xs font-medium">
+                              {r.companyName}
+                            </div>
+                          )}
+                          <div className="text-xs text-muted-foreground">
+                            {phone(r.phone)}
+                          </div>
+                        </TableCell>
+                        <TableCell>{d.inquiryType[r.type]}</TableCell>
+                        <TableCell className="max-w-56">
+                          <div className="truncate">{r.planTitle ?? "—"}</div>
+                          {r.carrierName && (
+                            <div className="text-xs text-muted-foreground">
+                              {r.carrierName}
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge
+                            status={r.status}
+                            label={d.inquiryStatus[r.status]}
+                          />
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {r.reference}
+                        </TableCell>
+                        <TableCell className="pe-6 text-end text-xs text-muted-foreground whitespace-nowrap">
+                          {dateTime(r.createdAt, lang)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
+          )}
+        </Card>
+      </SelectionProvider>
 
       {pages > 1 && (
         <nav

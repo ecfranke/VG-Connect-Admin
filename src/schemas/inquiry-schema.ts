@@ -233,6 +233,10 @@ export const PublicInquirySchema = z.object({
   type: z.enum(["MOBILE", "INTERNET", "GENERAL"]),
   planId: z.string().uuid().optional().nullable(),
   name: clean(100).pipe(z.string().min(1)),
+  customerType: z.enum(["PERSONAL", "BUSINESS"]).default("PERSONAL"),
+  companyName: optional(120),
+  /** The public site's hidden anti-bot field was filled in */
+  suspectedBot: z.boolean().optional(),
   phone,
   email: z
     .string()

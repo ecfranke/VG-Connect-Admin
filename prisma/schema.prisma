@@ -297,6 +297,9 @@ model Inquiry {
   planTitle         String?
   carrierName       String?
   name              String
+  /// "PERSONAL" | "BUSINESS"
+  customerType      String        @default("PERSONAL")
+  companyName       String?
   phone             String
   email             String?
   postalCode        String?

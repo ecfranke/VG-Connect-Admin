@@ -161,3 +161,35 @@ export async function revealPortAccount(
   })
   return { ok: true, account }
 }
+
+const DeleteSchema = z.array(z.string().uuid()).min(1).max(100)
+
+/** Owner only: permanently delete inquiries (notes and ID data go with them) */
+export async function deleteInquiries(
+  ids: unknown
+): Promise<ActionResult & { count?: number }> {
+  const user = await authenticateUser(["OWNER"]).catch(() => null)
+  if (!user) return { ok: false, error: "forbidden" }
+  const parsed = DeleteSchema.safeParse(ids)
+  if (!parsed.success) return { ok: false, error: "validation" }
+
+  const found = await db.inquiry.findMany({
+    where: { id: { in: parsed.data } },
+    select: { id: true, reference: true, name: true },
+  })
+  if (found.length === 0) return { ok: false, error: "gone" }
+  await db.$transaction([
+    db.inquiry.deleteMany({ where: { id: { in: found.map((f) => f.id) } } }),
+    db.auditLog.createMany({
+      data: found.map((f) => ({
+        userId: user.id,
+        action: "delete",
+        entity: "Inquiry",
+        entityId: f.id,
+        detail: { name: `${f.name} · ${f.reference}` },
+      })),
+    }),
+  ])
+  revalidatePath("/", "layout")
+  return { ok: true, count: found.length }
+}

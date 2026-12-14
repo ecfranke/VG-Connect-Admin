@@ -195,7 +195,7 @@
     "notePlaceholder": "电话沟通情况如何？",
     "noNotes": "还没有备注。",
     "updateStatus": "更新状态",
-    "searchPlaceholder": "姓名、电话、邮箱或编号",
+    "searchPlaceholder": "姓名、公司、电话、邮箱或编号",
     "consent": "同意被联系",
     "details": "询单详情",
     "contact": "联系方式",
@@ -218,7 +218,23 @@
     },
     "billing": "套餐类型",
     "address": "地址",
-    "birthDate": "生日"
+    "birthDate": "生日",
+    "customerType": "客户类型",
+    "personal": "个人",
+    "business": "商业",
+    "companyName": "公司名称",
+    "remove": {
+      "delete": "删除询单",
+      "deleteSelected": "删除所选",
+      "selected": "已选 {n} 张询单",
+      "selectAll": "全选本页",
+      "selectRow": "选择这张询单",
+      "confirmOne": "删除询单 {ref}？",
+      "confirmMany": "删除 {n} 张询单？",
+      "body": "询单、备注和证件资料会从数据库里彻底删除，无法恢复。操作记录里会保留一条删除记录。",
+      "cancel": "取消",
+      "deleted": "已删除 {n} 张询单"
+    }
   },
   "carriers": {
     "title": "运营商",

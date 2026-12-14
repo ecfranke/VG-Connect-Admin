@@ -195,7 +195,7 @@
     "notePlaceholder": "What happened on the call?",
     "noNotes": "No notes yet.",
     "updateStatus": "Update Status",
-    "searchPlaceholder": "Name, phone, email or reference",
+    "searchPlaceholder": "Name, company, phone, email or reference",
     "consent": "Consented to be contacted",
     "details": "Inquiry Details",
     "contact": "Contact",
@@ -218,7 +218,23 @@
     },
     "billing": "Plan type",
     "address": "Address",
-    "birthDate": "Date of birth"
+    "birthDate": "Date of birth",
+    "customerType": "Customer",
+    "personal": "Personal",
+    "business": "Business",
+    "companyName": "Company",
+    "remove": {
+      "delete": "Delete inquiry",
+      "deleteSelected": "Delete selected",
+      "selected": "{n} selected",
+      "selectAll": "Select all on this page",
+      "selectRow": "Select this inquiry",
+      "confirmOne": "Delete inquiry {ref}?",
+      "confirmMany": "Delete {n} inquiries?",
+      "body": "The inquiry, its notes and any ID details are removed from the database for good. The audit log keeps a record of the deletion.",
+      "cancel": "Cancel",
+      "deleted": "Deleted {n} inquiries"
+    }
   },
   "carriers": {
     "title": "Carriers",
