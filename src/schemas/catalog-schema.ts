@@ -1,6 +1,14 @@
 import { z } from "zod"
 
 const text = (max: number) => z.string().trim().max(max)
+
+/** "75GB" / "75 gb" → "75 GB": one space between the number and the unit */
+export function normalizeData(s: string) {
+  return s.replace(
+    /(\d+(?:\.\d+)?)\s*(gb|mb|tb)(?![a-z])/gi,
+    (_, n: string, unit: string) => `${n} ${unit.toUpperCase()}`
+  )
+}
 const optText = (max: number) =>
   z
     .string()
@@ -106,8 +114,8 @@ const promoCheck = (v: { price: number; promoPrice: number | null }) =>
 export const MobilePlanSchema = z
   .object({
     ...planCommon,
-    dataEn: text(40).min(1),
-    dataZh: optText(40),
+    dataEn: text(40).min(1).transform(normalizeData),
+    dataZh: optText(40).transform((s) => (s ? normalizeData(s) : s)),
     network: z.enum(["5G+", "5G", "4G LTE"]),
     paymentOption: z.enum(["BYOD", "FINANCING", "PREPAID"]),
   })

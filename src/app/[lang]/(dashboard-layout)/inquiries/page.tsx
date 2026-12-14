@@ -96,6 +96,11 @@ export default async function InquiriesPage(props: {
   const countOf = (s: InquiryStatus) =>
     counts.find((c) => c.status === s)?._count ?? 0
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  /** Driver's licence and birth date disagree: staff should check the card */
+  const needsCheck = (m: unknown) => {
+    const c = (m as { dobCheck?: string } | null)?.dobCheck
+    return c === "mismatch" || c === "format"
+  }
 
   const href = (next: Record<string, string | undefined>) => {
     const params = new URLSearchParams()
@@ -168,6 +173,7 @@ export default async function InquiriesPage(props: {
                     />
                   ),
                   meta: [
+                    ...(needsCheck(r.idMasked) ? [d.idData.needsCheck] : []),
                     phone(r.phone),
                     r.planTitle ?? d.inquiryType[r.type],
                     dateTime(r.createdAt, lang),
@@ -219,6 +225,11 @@ export default async function InquiriesPage(props: {
                           {r.companyName && (
                             <div className="text-xs font-medium">
                               {r.companyName}
+                            </div>
+                          )}
+                          {needsCheck(r.idMasked) && (
+                            <div className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                              {d.idData.needsCheck}
                             </div>
                           )}
                           <div className="text-xs text-muted-foreground">

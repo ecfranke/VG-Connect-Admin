@@ -4,7 +4,14 @@ import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { deleteIdData, revealIdData } from "@/actions/inquiries"
 import { toast } from "sonner"
-import { Eye, EyeOff, ShieldCheck, Trash2 } from "lucide-react"
+import {
+  CircleCheck,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react"
 
 import type { IdData, IdMasked } from "@/lib/sensitive"
 
@@ -26,6 +33,11 @@ export type IdPanelText = {
   domestic: string
   foreign: string
   idTypes: Record<string, string>
+  idRegion: string
+  provinces: Record<string, string>
+  dobMatch: string
+  dobMismatch: string
+  dobFormat: string
   idNumber: string
   idExpiry: string
   card: string
@@ -110,6 +122,9 @@ export function IdPanel({
       ],
       [t.cardExpiry, full?.option === "DOMESTIC" ? full.card.expiry : "••/••"]
     )
+    // Issuing province last, so ID and card rows stay paired with their expiry
+    if (masked.idRegion)
+      rows.push([t.idRegion, t.provinces[masked.idRegion] ?? masked.idRegion])
   } else if (masked?.option === "FOREIGN") {
     rows.push(
       [t.nationality, masked.nationality],
@@ -138,13 +153,38 @@ export function IdPanel({
           {masked.option === "DOMESTIC" ? t.domestic : t.foreign}
         </p>
       )}
+      {masked?.option === "DOMESTIC" &&
+        (masked.dobCheck === "mismatch" || masked.dobCheck === "format") && (
+          <p
+            role="note"
+            className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-200"
+          >
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {masked.dobCheck === "mismatch" ? t.dobMismatch : t.dobFormat}
+          </p>
+        )}
+      {masked?.option === "DOMESTIC" && masked.dobCheck === "match" && (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <CircleCheck
+            className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+            aria-hidden
+          />
+          {t.dobMatch}
+        </p>
+      )}
       {rows.length > 0 && (
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
           {rows.map(([k, v]) => (
             <div key={k} className="grid gap-0.5">
               <dt className="text-xs text-muted-foreground">{k}</dt>
-              <dd className="font-mono text-sm tabular-nums">
-                {hasData || k === t.nationality ? v : "—"}
+              <dd
+                className={
+                  k === t.idRegion
+                    ? "text-sm"
+                    : "font-mono text-sm tabular-nums"
+                }
+              >
+                {hasData || k === t.nationality || k === t.idRegion ? v : "—"}
               </dd>
             </div>
           ))}

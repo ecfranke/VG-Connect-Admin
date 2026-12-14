@@ -9,6 +9,7 @@ import {
   ForeignIdSchema,
   LineChoiceSchema,
   NewLineSchema,
+  PROVINCIAL_ID_TYPES,
   PhysicalSimSchema,
   PlanContactSchema,
   PortInSchema,
@@ -17,6 +18,7 @@ import {
 } from "@/schemas/inquiry-schema"
 
 import { hashIp, json, rejectUnlessInternal } from "@/lib/internal-api"
+import { checkLicenceDob } from "@/lib/licence"
 import { db } from "@/lib/prisma"
 import {
   hasDataKey,
@@ -126,10 +128,17 @@ export async function POST(req: Request) {
     if (pp) birthDate = new Date(`${pp.birthDate}T00:00:00Z`)
     if (pp?.idOption === "DOMESTIC") {
       const v = check(DomesticIdSchema, input)
-      if (v)
+      const provincial = v ? PROVINCIAL_ID_TYPES.has(v.idType) : false
+      if (v && provincial && !v.idRegion) bad.add("idRegion")
+      else if (v)
         idData = {
           option: "DOMESTIC",
-          id: { type: v.idType, number: v.idNumber, expiry: v.idExpiry },
+          id: {
+            type: v.idType,
+            number: v.idNumber,
+            expiry: v.idExpiry,
+            region: provincial ? v.idRegion : null,
+          },
           card: { number: v.cardNumber, expiry: v.cardExpiry },
         }
     } else if (pp?.idOption === "FOREIGN") {
@@ -189,7 +198,18 @@ export async function POST(req: Request) {
     return json({ error: "unavailable" }, 503)
   }
   const sealed = idData ? sealIdData(idData) : null
-  const masked = idData ? maskIdData(idData) : null
+  // Driver's licence: does the number agree with the birth date? (flag only)
+  const dobCheck =
+    idData?.option === "DOMESTIC" &&
+    idData.id.type === "DRIVERS_LICENCE" &&
+    birthDate
+      ? checkLicenceDob(
+          idData.id.region,
+          idData.id.number,
+          birthDate.toISOString().slice(0, 10)
+        )
+      : undefined
+  const masked = idData ? maskIdData(idData, dobCheck) : null
   const account = line?.accountNumber ?? null
   await purgeExpiredIdData()
 

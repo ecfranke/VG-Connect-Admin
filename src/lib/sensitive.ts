@@ -2,6 +2,8 @@ import "server-only"
 
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto"
 
+import type { DobCheck } from "@/lib/licence"
+
 import { db } from "@/lib/prisma"
 
 /**
@@ -29,7 +31,13 @@ export type DomesticIdType =
 export type IdData =
   | {
       option: "DOMESTIC"
-      id: { type: DomesticIdType; number: string; expiry: string }
+      id: {
+        type: DomesticIdType
+        number: string
+        expiry: string
+        /** Issuing province (driver's licence / provincial photo ID) */
+        region?: string | null
+      }
       card: { number: string; expiry: string }
     }
   | {
@@ -43,6 +51,9 @@ export type IdMasked =
   | {
       option: "DOMESTIC"
       idType: DomesticIdType
+      idRegion?: string | null
+      /** Driver's licence number vs. birth date (see lib/licence.ts) */
+      dobCheck?: DobCheck
       idLast4: string
       cardBrand: string
       cardLast4: string
@@ -121,11 +132,13 @@ export function cardBrand(number: string) {
   return "Card"
 }
 
-export function maskIdData(data: IdData): IdMasked {
+export function maskIdData(data: IdData, dobCheck?: DobCheck): IdMasked {
   return data.option === "DOMESTIC"
     ? {
         option: "DOMESTIC",
         idType: data.id.type,
+        idRegion: data.id.region ?? null,
+        dobCheck,
         idLast4: last4(data.id.number),
         cardBrand: cardBrand(data.card.number),
         cardLast4: last4(data.card.number),

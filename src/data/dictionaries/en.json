@@ -519,7 +519,27 @@
     "deleted": "ID and card numbers deleted",
     "purgedOn": "The ID and card numbers were deleted on {date}.",
     "autoDelete": "They will be deleted automatically on {date}.",
-    "keyError": "Can’t decrypt: DATA_ENCRYPTION_KEY on the server is missing or was changed."
+    "keyError": "Can’t decrypt: DATA_ENCRYPTION_KEY on the server is missing or was changed.",
+    "idRegion": "Issuing province",
+    "dobMatch": "Licence number matches the birth date.",
+    "dobMismatch": "The birth date in the licence number doesn't match the birth date the customer entered. Check the card in person.",
+    "dobFormat": "The licence number doesn't look like this province's licences; the number or the province may be wrong. Check the card in person.",
+    "needsCheck": "Check ID",
+    "provinces": {
+      "AB": "Alberta",
+      "BC": "British Columbia",
+      "MB": "Manitoba",
+      "NB": "New Brunswick",
+      "NL": "Newfoundland and Labrador",
+      "NS": "Nova Scotia",
+      "NT": "Northwest Territories",
+      "NU": "Nunavut",
+      "ON": "Ontario",
+      "PE": "Prince Edward Island",
+      "QC": "Quebec",
+      "SK": "Saskatchewan",
+      "YT": "Yukon"
+    }
   },
   "line": {
     "title": "Number & SIM",

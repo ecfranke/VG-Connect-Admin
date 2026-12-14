@@ -135,7 +135,7 @@ export function CatalogList({
                 <TableHeader>
                   <TableRow>
                     {orderLabel && (
-                      <TableHead className="w-16 ps-6 text-end">
+                      <TableHead className="w-px whitespace-nowrap ps-6 text-end">
                         {orderLabel}
                       </TableHead>
                     )}

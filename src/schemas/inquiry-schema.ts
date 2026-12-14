@@ -74,10 +74,22 @@ const isoDate = z
   .string()
   .trim()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)), "Invalid date")
+  .refine((s) => {
+    // A real calendar date (Date.parse accepts 2026-02-31)
+    const [y, m, d] = s.split("-").map(Number)
+    const t = new Date(Date.UTC(y, m - 1, d))
+    return (
+      t.getUTCFullYear() === y &&
+      t.getUTCMonth() === m - 1 &&
+      t.getUTCDate() === d
+    )
+  }, "Invalid date")
 
-/** An ID that hasn't expired yet */
-const futureDate = isoDate.refine((s) => s >= torontoToday(), "Expired")
+/** An ID that hasn't expired yet (and isn't absurdly far ahead) */
+const futureDate = isoDate.refine((s) => {
+  const today = torontoToday()
+  return s >= today && s <= `${Number(today.slice(0, 4)) + 30}${today.slice(4)}`
+}, "Expired")
 
 /** Luhn check: catches typos in card numbers */
 export function luhnOk(digits: string) {
@@ -139,8 +151,15 @@ export const PostpaidSchema = z.object({
   idOption: z.enum(["DOMESTIC", "FOREIGN"]),
 })
 
+/** IDs issued by a province: the customer also says which one */
+export const PROVINCIAL_ID_TYPES = new Set([
+  "DRIVERS_LICENCE",
+  "PROVINCIAL_PHOTO_ID",
+])
+
 export const DomesticIdSchema = z.object({
   idType: z.enum(DOMESTIC_ID_TYPES),
+  idRegion: z.enum(PROVINCES).optional().nullable(),
   idNumber: docNumber,
   idExpiry: futureDate,
   cardNumber,
@@ -273,6 +292,7 @@ export const PublicInquirySchema = z.object({
   nationality: z.string().max(80).optional().nullable(),
   visaNumber: z.string().max(40).optional().nullable(),
   visaExpiry: z.string().max(20).optional().nullable(),
+  idRegion: z.string().max(4).optional().nullable(),
   lineOption: z.string().max(10).optional().nullable(),
   simType: z.string().max(10).optional().nullable(),
   iccid: z.string().max(30).optional().nullable(),
