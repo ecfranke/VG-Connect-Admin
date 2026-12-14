@@ -296,7 +296,8 @@
     "data": "Data",
     "searchPlaceholder": "Search plans",
     "billing": "Prepaid / postpaid",
-    "billingHint": "Postpaid plans ask the customer for date of birth and two pieces of ID."
+    "billingHint": "Postpaid plans ask the customer for date of birth and two pieces of ID.",
+    "promoMonthsHint": "Leave empty for a permanent discount (the site shows the original price struck through). With a length, the site shows “for N months, then” the regular price."
   },
   "deals": {
     "title": "Deals",

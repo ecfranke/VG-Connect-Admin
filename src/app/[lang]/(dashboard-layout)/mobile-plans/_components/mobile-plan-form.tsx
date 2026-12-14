@@ -181,6 +181,7 @@ export function MobilePlanForm({
                     control={c}
                     name="promoMonths"
                     label={p.promoMonths}
+                    hint={p.promoMonthsHint}
                     type="number"
                     inputMode="numeric"
                   />

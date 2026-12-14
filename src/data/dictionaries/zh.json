@@ -296,7 +296,8 @@
     "data": "流量",
     "searchPlaceholder": "搜索套餐",
     "billing": "预付 / 后付",
-    "billingHint": "后付费套餐会要求客户填写生日和两种证件。"
+    "billingHint": "后付费套餐会要求客户填写生日和两种证件。",
+    "promoMonthsHint": "留空表示永久优惠，官网显示「原价」并划线；填了月数显示「前 N 个月，之后原价」。"
   },
   "deals": {
     "title": "优惠活动",
