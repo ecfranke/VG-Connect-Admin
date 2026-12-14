@@ -26,5 +26,9 @@ export function PageHeader({
 }
 
 export function PageBody({ children }: { children: ReactNode }) {
-  return <div className="container grid gap-6 p-4 md:p-6">{children}</div>
+  return (
+    <div className="mx-auto grid w-full max-w-[1200px] gap-6 p-4 md:p-6">
+      {children}
+    </div>
+  )
 }

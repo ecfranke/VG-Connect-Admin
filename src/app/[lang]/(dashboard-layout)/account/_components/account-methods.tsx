@@ -104,8 +104,8 @@ export function AccountMethods({
   }
 
   return (
-    <div className="grid max-w-3xl gap-4">
-      <Card>
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <Card className="lg:col-span-2">
         <CardHeader>
           <CardTitle className="text-base">{profile.name}</CardTitle>
           <CardDescription>
@@ -115,7 +115,7 @@ export function AccountMethods({
       </Card>
 
       {!twoFactorOn || (!allowed.totp && !allowed.passkey) ? (
-        <Card>
+        <Card className="lg:col-span-2">
           <CardContent className="flex items-start gap-3 pt-6 text-sm text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden />
             {t.twoFactorOff}
@@ -124,7 +124,7 @@ export function AccountMethods({
       ) : (
         <>
           {required && (
-            <p className="flex items-center gap-2 text-sm">
+            <p className="flex items-center gap-2 text-sm lg:col-span-2">
               <ShieldCheck className="size-4 text-primary" aria-hidden />
               {t.required}
             </p>

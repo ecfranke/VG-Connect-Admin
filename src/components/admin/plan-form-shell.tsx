@@ -8,7 +8,11 @@ import type { ReactNode } from "react"
 import { Button, ButtonLoading } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
-/** Two-column editor layout: sections on the left, sticky publish card on the right. */
+/**
+ * Two-column editor layout: sections on the left, sticky publish card on the
+ * right, and a save bar pinned to the bottom of the window so Save is always
+ * one click away on long forms.
+ */
 export function PlanFormShell({
   backHref,
   backLabel,
@@ -32,27 +36,18 @@ export function PlanFormShell({
 }) {
   return (
     <>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <Button
-            variant="link"
-            className="h-auto p-0 text-muted-foreground"
-            asChild
-          >
-            <Link href={backHref}>
-              <ChevronLeft className="me-1 size-4 rtl:rotate-180" aria-hidden />
-              {backLabel}
-            </Link>
-          </Button>
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        </div>
-        <ButtonLoading
-          form={formId}
-          isLoading={pending}
-          className="sm:min-w-32"
+      <div className="space-y-1">
+        <Button
+          variant="link"
+          className="h-auto p-0 text-muted-foreground"
+          asChild
         >
-          {saveLabel}
-        </ButtonLoading>
+          <Link href={backHref}>
+            <ChevronLeft className="me-1 size-4 rtl:rotate-180" aria-hidden />
+            {backLabel}
+          </Link>
+        </Button>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="grid gap-4 lg:col-span-2">
@@ -69,6 +64,15 @@ export function PlanFormShell({
           {sidebar}
           {footer}
         </div>
+      </div>
+      <div className="sticky bottom-0 z-20 -mx-4 -mb-4 flex justify-end border-t bg-background/85 px-4 py-3 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 md:-mx-6 md:-mb-6 md:px-6">
+        <ButtonLoading
+          form={formId}
+          isLoading={pending}
+          className="w-full sm:w-auto sm:min-w-32"
+        >
+          {saveLabel}
+        </ButtonLoading>
       </div>
     </>
   )

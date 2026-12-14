@@ -286,3 +286,15 @@ aside.EmojiPickerReact {
   border-radius: var(--radius);
   border-width: 1px;
 }
+
+/* Number fields: no tiny stepper arrows (hard to hit, easy to bump by accident).
+   Type the number instead; inputMode="numeric" brings up the number pad. */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}

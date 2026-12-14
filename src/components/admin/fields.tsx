@@ -165,13 +165,23 @@ export function SwitchField<T extends FieldValues>({
   name,
   label,
   hint,
-}: Base<T>) {
+  inline,
+}: Base<T> & {
+  /** Sits next to a text field: same 36px height as the input beside it */
+  inline?: boolean
+}) {
   return (
     <FormField
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="flex items-center justify-between gap-4 rounded-lg border p-3">
+        <FormItem
+          className={
+            inline
+              ? "flex h-9 items-center justify-between gap-4 rounded-md border px-3"
+              : "flex items-center justify-between gap-4 rounded-lg border p-3"
+          }
+        >
           <div className="space-y-0.5">
             <FormLabel>{label}</FormLabel>
             {hint && <FormDescription>{hint}</FormDescription>}

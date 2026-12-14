@@ -77,7 +77,10 @@ export function CarrierDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
+      <DialogContent
+        mobileSheet
+        className="max-h-[90svh] overflow-y-auto sm:max-w-lg"
+      >
         <DialogHeader>
           <DialogTitle>{carrier ? t.edit : t.add}</DialogTitle>
           <DialogDescription>{t.subtitle}</DialogDescription>
@@ -146,6 +149,7 @@ export function CarrierDialog({
                   control={form.control}
                   name="active"
                   label={t.common.active}
+                  inline
                 />
               </div>
             </div>

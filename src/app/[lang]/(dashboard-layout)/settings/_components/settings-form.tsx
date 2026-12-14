@@ -35,7 +35,7 @@ export function SettingsForm({
           )
         )}
       >
-        <Card className="max-w-3xl">
+        <Card>
           <CardContent className="grid gap-4 pt-6 sm:grid-cols-2">
             <TextField control={c} name="storeNameEn" label={t.storeNameEn} />
             <TextField control={c} name="storeNameZh" label={t.storeNameZh} />

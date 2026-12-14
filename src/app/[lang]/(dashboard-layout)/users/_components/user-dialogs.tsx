@@ -71,7 +71,7 @@ export function AddUserDialog({ t }: { t: T }) {
           {t.add}
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent mobileSheet className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t.add}</DialogTitle>
           <DialogDescription>{t.subtitle}</DialogDescription>
@@ -155,13 +155,14 @@ export function UserRowActions({
 
   return (
     <>
-      {/* Wide screens: the actions as buttons */}
-      <div className="flex justify-end gap-1 max-md:hidden">
+      {/* Wide screens: the actions as buttons, in fixed slots so they line
+          up from row to row even when "Reset two-step" isn't shown */}
+      <div className="grid grid-cols-[auto_9rem_4.5rem] items-center justify-end gap-1 max-md:hidden">
         <Button variant="ghost" size="sm" onClick={() => setPwOpen(true)}>
           <KeyRound className="me-1.5 size-4" aria-hidden />
           {t.resetPassword}
         </Button>
-        {user.has2fa && (
+        {user.has2fa ? (
           <Button
             variant="ghost"
             size="sm"
@@ -171,6 +172,8 @@ export function UserRowActions({
             <ShieldOff className="me-1.5 size-4" aria-hidden />
             {t.reset2fa}
           </Button>
+        ) : (
+          <span aria-hidden />
         )}
         <Button
           variant="ghost"

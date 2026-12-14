@@ -52,12 +52,23 @@ export default async function InquiryPage(props: {
     [d.inquiries.plan, q.planTitle ?? "—"],
     [d.inquiries.carrier, q.carrierName ?? "—"],
     [d.inquiries.postalCode, q.postalCode ?? "—"],
-    [d.inquiries.preferredContact, q.preferredContact],
+    [
+      d.inquiries.preferredContact,
+      (d.inquiries.contactMethods as Record<string, string>)[
+        q.preferredContact
+      ] ?? q.preferredContact,
+    ],
     [
       d.inquiries.preferredLanguage,
       q.preferredLanguage === "zh" ? "中文" : "English",
     ],
-    [d.inquiries.bestTime, q.bestTime ?? "—"],
+    [
+      d.inquiries.bestTime,
+      q.bestTime
+        ? ((d.inquiries.bestTimes as Record<string, string>)[q.bestTime] ??
+          q.bestTime)
+        : "—",
+    ],
     [d.inquiries.consent, q.consent ? d.common.yes : d.common.no],
     [d.inquiries.received, dateTime(q.createdAt, lang)],
   ]

@@ -200,7 +200,22 @@
     "details": "询单详情",
     "contact": "联系方式",
     "call": "拨打",
-    "sendEmail": "发邮件"
+    "sendEmail": "发邮件",
+    "contactMethods": {
+      "phone": "电话",
+      "text": "短信",
+      "sms": "短信",
+      "email": "邮件"
+    },
+    "bestTimes": {
+      "any": "任何时间",
+      "morning": "上午",
+      "afternoon": "下午",
+      "evening": "晚上",
+      "Morning": "上午",
+      "Afternoon": "下午",
+      "Evening": "晚上"
+    }
   },
   "carriers": {
     "title": "运营商",
@@ -350,12 +365,54 @@
   },
   "audit": {
     "title": "操作记录",
-    "subtitle": "后台最近 200 条操作。",
+    "subtitle": "最近 200 条修改和登录记录。",
     "when": "时间",
     "who": "操作人",
     "action": "操作",
     "item": "对象",
-    "system": "网站"
+    "system": "网站",
+    "type": "类型",
+    "everyone": "所有人",
+    "deleted": "已删除",
+    "groups": {
+      "inquiries": "询单",
+      "plans": "套餐",
+      "deals": "优惠",
+      "carriers": "运营商",
+      "stores": "门店",
+      "accounts": "账号与安全",
+      "settings": "网站设置"
+    },
+    "actions": {
+      "create": "新建",
+      "update": "修改",
+      "delete": "删除",
+      "login": "登录",
+      "login_failed": "登录失败",
+      "reset_password": "重置密码",
+      "activate": "启用",
+      "deactivate": "停用",
+      "reset_2fa": "重置两步验证",
+      "totp_enabled": "开启验证器 App",
+      "totp_removed": "移除验证器 App",
+      "passkey_added": "添加通行密钥",
+      "passkey_removed": "移除通行密钥",
+      "status": "更改状态",
+      "assign": "分配负责人",
+      "note": "添加备注",
+      "inquiry_received": "网站收到新询单"
+    },
+    "entities": {
+      "User": "账号",
+      "Carrier": "运营商",
+      "MobilePlan": "手机套餐",
+      "InternetPlan": "家庭网络",
+      "Promotion": "优惠",
+      "Store": "门店",
+      "SiteSetting": "网站设置",
+      "SecuritySetting": "安全设置",
+      "Inquiry": "询单"
+    }
   },
   "security": {
     "title": "安全",

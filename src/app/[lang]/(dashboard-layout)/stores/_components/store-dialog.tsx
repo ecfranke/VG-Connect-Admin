@@ -79,7 +79,10 @@ export function StoreDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl">
+      <DialogContent
+        mobileSheet
+        className="max-h-[90svh] overflow-y-auto sm:max-w-xl"
+      >
         <DialogHeader>
           <DialogTitle>{store ? t.edit : t.add}</DialogTitle>
           <DialogDescription>{t.subtitle}</DialogDescription>
@@ -169,6 +172,7 @@ export function StoreDialog({
                   control={form.control}
                   name="active"
                   label={t.common.active}
+                  inline
                 />
               </div>
             </div>

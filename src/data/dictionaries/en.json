@@ -200,7 +200,22 @@
     "details": "Inquiry Details",
     "contact": "Contact",
     "call": "Call",
-    "sendEmail": "Email"
+    "sendEmail": "Email",
+    "contactMethods": {
+      "phone": "Phone call",
+      "text": "Text message",
+      "sms": "Text message",
+      "email": "Email"
+    },
+    "bestTimes": {
+      "any": "Anytime",
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening",
+      "Morning": "Morning",
+      "Afternoon": "Afternoon",
+      "Evening": "Evening"
+    }
   },
   "carriers": {
     "title": "Carriers",
@@ -350,12 +365,54 @@
   },
   "audit": {
     "title": "Activity Log",
-    "subtitle": "The last 200 actions taken in the admin.",
+    "subtitle": "The latest 200 changes and sign-ins.",
     "when": "When",
     "who": "Who",
     "action": "Action",
     "item": "Item",
-    "system": "Website"
+    "system": "Website",
+    "type": "Type",
+    "everyone": "Everyone",
+    "deleted": "deleted",
+    "groups": {
+      "inquiries": "Inquiries",
+      "plans": "Plans",
+      "deals": "Deals",
+      "carriers": "Carriers",
+      "stores": "Stores",
+      "accounts": "Accounts & security",
+      "settings": "Site settings"
+    },
+    "actions": {
+      "create": "Created",
+      "update": "Edited",
+      "delete": "Deleted",
+      "login": "Signed in",
+      "login_failed": "Sign-in failed",
+      "reset_password": "Reset password",
+      "activate": "Activated",
+      "deactivate": "Deactivated",
+      "reset_2fa": "Reset two-step verification",
+      "totp_enabled": "Turned on authenticator app",
+      "totp_removed": "Removed authenticator app",
+      "passkey_added": "Added passkey",
+      "passkey_removed": "Removed passkey",
+      "status": "Changed status",
+      "assign": "Assigned",
+      "note": "Added note",
+      "inquiry_received": "New inquiry from website"
+    },
+    "entities": {
+      "User": "Account",
+      "Carrier": "Carrier",
+      "MobilePlan": "Mobile plan",
+      "InternetPlan": "Home internet",
+      "Promotion": "Deal",
+      "Store": "Store",
+      "SiteSetting": "Site settings",
+      "SecuritySetting": "Security settings",
+      "Inquiry": "Inquiry"
+    }
   },
   "security": {
     "title": "Security",

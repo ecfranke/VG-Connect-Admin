@@ -98,7 +98,7 @@ export function SecurityForm({
 
   return (
     <form
-      className="grid max-w-3xl gap-4"
+      className="grid items-start gap-4 lg:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault()
         execute(() => saveSecuritySettings(s), {

@@ -75,11 +75,14 @@ export default async function CarriersPage(props: {
                   </TableCell>
                   <TableCell className="font-medium">
                     <CarrierDot color={c.brandColor} name={c.name} />
-                    {c.nameZh && (
-                      <span className="ms-2 text-muted-foreground">
-                        {c.nameZh}
-                      </span>
-                    )}
+                    {/* Only when it adds something ("Rogers Rogers" otherwise) */}
+                    {c.nameZh &&
+                      c.nameZh.trim().toLowerCase() !==
+                        c.name.trim().toLowerCase() && (
+                        <span className="ms-2 text-muted-foreground">
+                          {c.nameZh}
+                        </span>
+                      )}
                   </TableCell>
                   <TableCell className="text-muted-foreground max-md:hidden">
                     {c.parentName ?? "—"}
