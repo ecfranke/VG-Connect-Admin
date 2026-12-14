@@ -173,6 +173,10 @@ export default async function AuditLogPage(props: {
         label: d.audit.entities.SecuritySetting,
         href: `${base}/security`,
       }
+    if (l.action === "purge_sensitive") {
+      const n = (l.detail as { count?: number } | null)?.count ?? 0
+      return { label: d.audit.purged.replace("{n}", String(n)) }
+    }
     const found = l.entityId ? names.get(l.entityId) : undefined
     if (found) return found
     const saved = l.detail as { name?: string; title?: string } | null

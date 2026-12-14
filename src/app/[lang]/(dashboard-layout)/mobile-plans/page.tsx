@@ -102,7 +102,7 @@ export default async function MobilePlansPage(props: {
             <span key="d" className="whitespace-nowrap">
               {pick(p.dataEn, p.dataZh, lang)} · {p.network}
             </span>,
-            d.paymentOption[p.paymentOption],
+            `${d.billing[p.billing]} · ${d.paymentOption[p.paymentOption]}`,
             <span key="p" className="tabular-nums whitespace-nowrap">
               {p.promoPrice != null ? (
                 <>

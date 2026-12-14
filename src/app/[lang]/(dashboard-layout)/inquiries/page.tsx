@@ -8,6 +8,7 @@ import { dateTime, phone } from "@/lib/format"
 import { getDictionary } from "@/lib/get-dictionary"
 import { guard } from "@/lib/guard"
 import { db } from "@/lib/prisma"
+import { purgeExpiredIdData } from "@/lib/sensitive"
 import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
@@ -47,6 +48,7 @@ export default async function InquiriesPage(props: {
   const sp = await props.searchParams
   const d = await getDictionary(lang)
   if (!(await guard())) return <Forbidden locale={lang} />
+  await purgeExpiredIdData()
 
   const status = STATUSES.includes(sp.status as InquiryStatus)
     ? (sp.status as InquiryStatus)

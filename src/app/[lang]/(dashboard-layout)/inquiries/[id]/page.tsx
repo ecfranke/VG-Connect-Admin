@@ -2,16 +2,20 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ChevronLeft, Mail, Phone } from "lucide-react"
 
+import type { IdMasked } from "@/lib/sensitive"
 import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
-import { dateTime, phone } from "@/lib/format"
+import { dateOnly, dateTime, phone } from "@/lib/format"
 import { getDictionary } from "@/lib/get-dictionary"
 import { guard } from "@/lib/guard"
 import { db } from "@/lib/prisma"
+import { purgeDate, purgeExpiredIdData } from "@/lib/sensitive"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { AccountNumber } from "./_components/account-number"
+import { IdPanel } from "./_components/id-panel"
 import { InquiryControls, NoteForm } from "./_components/inquiry-controls"
 import { Forbidden } from "@/components/admin/forbidden"
 import { PageBody, PageHeader } from "@/components/admin/page-header"
@@ -28,6 +32,7 @@ export default async function InquiryPage(props: {
   const d = await getDictionary(lang)
   if (!(await guard())) return <Forbidden locale={lang} />
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
+  await purgeExpiredIdData()
 
   const [q, staff] = await Promise.all([
     db.inquiry.findUnique({
@@ -51,7 +56,34 @@ export default async function InquiryPage(props: {
     [d.inquiries.type, d.inquiryType[q.type]],
     [d.inquiries.plan, q.planTitle ?? "—"],
     [d.inquiries.carrier, q.carrierName ?? "—"],
-    [d.inquiries.postalCode, q.postalCode ?? "—"],
+    ...(q.planBilling
+      ? ([[d.inquiries.billing, d.billing[q.planBilling]]] as [
+          string,
+          string,
+        ][])
+      : []),
+    ...(q.addressLine
+      ? ([
+          [
+            d.inquiries.address,
+            <span key="a" className="whitespace-pre-line">
+              {[
+                [q.addressUnit, q.addressLine].filter(Boolean).join(" - "),
+                [q.city, q.province, q.postalCode].filter(Boolean).join(" "),
+              ].join("\n")}
+            </span>,
+          ],
+        ] as [string, React.ReactNode][])
+      : ([[d.inquiries.postalCode, q.postalCode ?? "—"]] as [
+          string,
+          string,
+        ][])),
+    ...(q.birthDate
+      ? ([[d.inquiries.birthDate, q.birthDate.toISOString().slice(0, 10)]] as [
+          string,
+          string,
+        ][])
+      : []),
     [
       d.inquiries.preferredContact,
       (d.inquiries.contactMethods as Record<string, string>)[
@@ -147,6 +179,117 @@ export default async function InquiryPage(props: {
               )}
             </CardContent>
           </Card>
+
+          {q.lineOption && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">{d.line.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                  {(
+                    [
+                      [
+                        d.line.option,
+                        q.lineOption === "PORT" ? d.line.port : d.line.new,
+                      ],
+                      ...(q.lineOption === "NEW"
+                        ? [
+                            [
+                              d.line.simType,
+                              q.simType === "ESIM"
+                                ? d.line.esim
+                                : d.line.physical,
+                            ],
+                            ...(q.simType === "ESIM"
+                              ? [
+                                  [d.line.eid, q.eid],
+                                  [d.line.imei, q.imei],
+                                ]
+                              : [[d.line.iccid, q.iccid ?? d.line.notYet]]),
+                          ]
+                        : [
+                            [
+                              d.line.portNumber,
+                              q.portNumber ? phone(q.portNumber) : "—",
+                            ],
+                            [d.line.currentCarrier, q.currentCarrier],
+                            [
+                              d.line.account,
+                              q.portAccountLast4 ? (
+                                <AccountNumber
+                                  key="acct"
+                                  inquiryId={q.id}
+                                  last4={q.portAccountLast4}
+                                  hasData={Boolean(q.portAccountEnc)}
+                                  t={{
+                                    show: d.idData.show,
+                                    hide: d.idData.hide,
+                                    deleted: d.line.accountDeleted,
+                                    keyError: d.idData.keyError,
+                                    error: d.common.error,
+                                  }}
+                                />
+                              ) : (
+                                "—"
+                              ),
+                            ],
+                          ]),
+                    ] as [string, React.ReactNode][]
+                  ).map(([k, v]) => (
+                    <div key={k} className="grid gap-0.5">
+                      <dt className="text-xs text-muted-foreground">{k}</dt>
+                      <dd
+                        className={
+                          k === d.line.option ||
+                          k === d.line.simType ||
+                          k === d.line.currentCarrier
+                            ? "text-sm"
+                            : "font-mono text-sm tabular-nums break-all"
+                        }
+                      >
+                        {v ?? "—"}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                {q.portAccountEnc && !q.idOption && (
+                  <p className="mt-4 text-xs text-muted-foreground">
+                    {d.idData.viewLogged}{" "}
+                    {q.closedAt &&
+                      d.idData.autoDelete.replace(
+                        "{date}",
+                        dateOnly(purgeDate(q.closedAt)!, lang)
+                      )}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {(q.idOption || q.idPurgedAt) && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">{d.idData.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <IdPanel
+                  inquiryId={q.id}
+                  masked={(q.idMasked as IdMasked | null) ?? null}
+                  hasData={Boolean(q.idDataEnc)}
+                  purgedAt={q.idPurgedAt ? dateOnly(q.idPurgedAt, lang) : null}
+                  deleteOn={
+                    q.closedAt ? dateOnly(purgeDate(q.closedAt)!, lang) : null
+                  }
+                  t={{
+                    ...d.idData,
+                    cancel: d.common.cancel,
+                    error: d.common.error,
+                  }}
+                />
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>

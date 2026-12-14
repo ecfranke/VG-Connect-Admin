@@ -80,6 +80,8 @@ export const CarrierSchema = z.object({
 
 const planCommon = {
   id: z.string().uuid().optional(),
+  /** What the customer must provide when they choose this plan */
+  billing: z.enum(["PREPAID", "POSTPAID"]).default("POSTPAID"),
   carrierId: z.string().uuid({ message: "Select a carrier" }),
   titleEn: text(120).min(1),
   titleZh: optText(120),

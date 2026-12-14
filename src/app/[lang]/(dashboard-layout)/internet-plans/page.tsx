@@ -107,7 +107,7 @@ export default async function InternetPlansPage(props: {
             <span key="s" className="whitespace-nowrap tabular-nums">
               ↓ {speed(p.downloadMbps)} · ↑ {speed(p.uploadMbps)}
             </span>,
-            d.internetTech[p.technology],
+            `${d.billing[p.billing]} · ${d.internetTech[p.technology]}`,
             <span key="p" className="tabular-nums whitespace-nowrap">
               {p.promoPrice != null ? (
                 <>

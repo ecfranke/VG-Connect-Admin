@@ -25,10 +25,12 @@ type Dict = {
   common: Record<string, string>
   status: Record<string, string>
   internetTech: Record<string, string>
+  billing: Record<string, string>
 }
 
 const EMPTY: InternetPlanInput = {
   carrierId: "",
+  billing: "POSTPAID",
   titleEn: "",
   titleZh: "",
   technology: "FIBRE",
@@ -128,6 +130,16 @@ export function InternetPlanForm({
                       ].map((v) => ({
                         value: v,
                         label: d.internetTech[v],
+                      }))}
+                    />
+                    <SelectField
+                      control={c}
+                      name="billing"
+                      label={p.billing}
+                      hint={p.billingHint}
+                      options={["PREPAID", "POSTPAID"].map((v) => ({
+                        value: v,
+                        label: d.billing[v],
                       }))}
                     />
                     <div className="grid grid-cols-2 gap-4">

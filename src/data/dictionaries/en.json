@@ -135,7 +135,7 @@
     "SPAM": "Spam"
   },
   "inquiryType": {
-    "MOBILE": "Mobile",
+    "MOBILE": "Mobile plan",
     "INTERNET": "Home Internet",
     "GENERAL": "General"
   },
@@ -215,7 +215,10 @@
       "Morning": "Morning",
       "Afternoon": "Afternoon",
       "Evening": "Evening"
-    }
+    },
+    "billing": "Plan type",
+    "address": "Address",
+    "birthDate": "Date of birth"
   },
   "carriers": {
     "title": "Carriers",
@@ -275,7 +278,9 @@
     "dataCapZh": "Usage (Chinese)",
     "speed": "Speed",
     "data": "Data",
-    "searchPlaceholder": "Search plans"
+    "searchPlaceholder": "Search plans",
+    "billing": "Prepaid / postpaid",
+    "billingHint": "Postpaid plans ask the customer for date of birth and two pieces of ID."
   },
   "deals": {
     "title": "Deals",
@@ -289,7 +294,7 @@
     "bodyEn": "Details (English)",
     "bodyZh": "Details (Chinese)",
     "category": "Category",
-    "categoryMobile": "Mobile",
+    "categoryMobile": "Mobile plans",
     "categoryInternet": "Home Internet",
     "categoryBundle": "Bundle",
     "ctaLabelEn": "Button Label (English)",
@@ -400,7 +405,10 @@
       "status": "Changed status",
       "assign": "Assigned",
       "note": "Added note",
-      "inquiry_received": "New inquiry from website"
+      "inquiry_received": "New inquiry from website",
+      "view_sensitive": "Viewed full ID numbers",
+      "delete_sensitive": "Deleted ID numbers",
+      "purge_sensitive": "Auto-deleted expired ID numbers"
     },
     "entities": {
       "User": "Account",
@@ -412,7 +420,8 @@
       "SiteSetting": "Site settings",
       "SecuritySetting": "Security settings",
       "Inquiry": "Inquiry"
-    }
+    },
+    "purged": "{n} inquiries"
   },
   "security": {
     "title": "Security",
@@ -460,5 +469,57 @@
     "enabled": "Two-step verification is on",
     "removed": "Removed",
     "methodDisabled": "Turned off by the owner"
+  },
+  "billing": {
+    "PREPAID": "Prepaid",
+    "POSTPAID": "Postpaid"
+  },
+  "idData": {
+    "title": "ID & credit card",
+    "domestic": "Canadian ID + credit card",
+    "foreign": "Foreign passport + visa",
+    "idTypes": {
+      "DRIVERS_LICENCE": "Driver’s licence",
+      "PROVINCIAL_PHOTO_ID": "Provincial photo ID",
+      "PR_CARD": "Permanent resident card",
+      "CANADIAN_PASSPORT": "Canadian passport"
+    },
+    "idNumber": "ID number",
+    "idExpiry": "ID expiry",
+    "card": "Credit card",
+    "cardExpiry": "Card expiry",
+    "passport": "Passport",
+    "passportExpiry": "Passport expiry",
+    "nationality": "Nationality",
+    "visa": "Visa / permit",
+    "visaExpiry": "Visa expiry",
+    "show": "Show full numbers",
+    "hide": "Hide",
+    "viewLogged": "Every time someone shows the full numbers it is recorded in the activity log.",
+    "noCvv": "No card security code (CVV) is collected.",
+    "delete": "Delete ID & card numbers",
+    "deleteConfirm": "Delete the ID and card numbers?",
+    "deleteBody": "Only the numbers are deleted; the inquiry, name and contact details stay. This can’t be undone.",
+    "deleted": "ID and card numbers deleted",
+    "purgedOn": "The ID and card numbers were deleted on {date}.",
+    "autoDelete": "They will be deleted automatically on {date}.",
+    "keyError": "Can’t decrypt: DATA_ENCRYPTION_KEY on the server is missing or was changed."
+  },
+  "line": {
+    "title": "Number & SIM",
+    "option": "Number",
+    "new": "New number",
+    "port": "Bring my number (port-in)",
+    "simType": "SIM",
+    "physical": "Physical SIM card",
+    "esim": "eSIM",
+    "iccid": "SIM card number (ICCID)",
+    "notYet": "Not provided — give a SIM in store",
+    "eid": "EID",
+    "imei": "IMEI",
+    "portNumber": "Number to transfer",
+    "currentCarrier": "Current carrier",
+    "account": "Account number",
+    "accountDeleted": "Deleted"
   }
 }

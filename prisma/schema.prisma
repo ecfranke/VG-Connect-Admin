@@ -28,6 +28,14 @@ enum PaymentOption {
   PREPAID
 }
 
+/// What the customer must provide when they ask for this plan:
+/// PREPAID  → name, email, phone, address
+/// POSTPAID → also date of birth + two pieces of ID
+enum BillingType {
+  PREPAID
+  POSTPAID
+}
+
 enum InternetTech {
   FIBRE
   CABLE
@@ -170,6 +178,7 @@ model MobilePlan {
   dataZh         String?
   network        String        @default("5G")
   paymentOption  PaymentOption @default(BYOD)
+  billing        BillingType   @default(POSTPAID)
   /// Regular monthly price in CAD
   price          Decimal       @db.Decimal(8, 2)
   /// Promotional monthly price, if any
@@ -200,6 +209,7 @@ model InternetPlan {
   titleEn        String
   titleZh        String?
   technology     InternetTech  @default(FIBRE)
+  billing        BillingType   @default(POSTPAID)
   downloadMbps   Int
   uploadMbps     Int
   /// e.g. "Unlimited"
@@ -227,34 +237,34 @@ model InternetPlan {
 
 /// A deal/promotion banner shown on the Deals page and home page.
 model Promotion {
-  id         String        @id @default(uuid())
-  carrierId  String?
-  carrier    Carrier?      @relation(fields: [carrierId], references: [id], onDelete: SetNull)
-  titleEn    String
-  titleZh    String?
-  subtitleEn String?
-  subtitleZh String?
+  id              String        @id @default(uuid())
+  carrierId       String?
+  carrier         Carrier?      @relation(fields: [carrierId], references: [id], onDelete: SetNull)
+  titleEn         String
+  titleZh         String?
+  subtitleEn      String?
+  subtitleZh      String?
   /// Big text in the lower half of the tile, e.g. "$20 off" / "省 $20"
-  highlightEn String?
-  highlightZh String?
+  highlightEn     String?
+  highlightZh     String?
   /// Small line under the big text, e.g. "every month for 24 months"
   highlightNoteEn String?
   highlightNoteZh String?
-  bodyEn     String?
-  bodyZh     String?
+  bodyEn          String?
+  bodyZh          String?
   /// "mobile" | "internet" | "bundle" — drives which inquiry form the CTA opens
-  category   String        @default("mobile")
-  ctaLabelEn String?
-  ctaLabelZh String?
+  category        String        @default("mobile")
+  ctaLabelEn      String?
+  ctaLabelZh      String?
   /// "light" | "dark" | "accent" tile theme on the public site
-  theme      String        @default("light")
-  startsAt   DateTime?
-  endsAt     DateTime?
-  featured   Boolean       @default(false)
-  status     PublishStatus @default(DRAFT)
-  sortOrder  Int           @default(0)
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  theme           String        @default("light")
+  startsAt        DateTime?
+  endsAt          DateTime?
+  featured        Boolean       @default(false)
+  status          PublishStatus @default(DRAFT)
+  sortOrder       Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   @@index([status, featured])
 }
@@ -290,6 +300,36 @@ model Inquiry {
   phone             String
   email             String?
   postalCode        String?
+  /// Prepaid / postpaid at the time of the inquiry (null = general inquiry)
+  planBilling       BillingType?
+  addressLine       String?
+  addressUnit       String?
+  city              String?
+  province          String?
+  birthDate         DateTime?     @db.Date
+  /// "DOMESTIC" (Canadian ID + credit card) or "FOREIGN" (passport + visa)
+  idOption          String?
+  /// Masked summary that is safe to show: types, last 4 digits. Never full numbers.
+  idMasked          Json?
+  /// ID and card numbers + expiry dates, AES-256-GCM with DATA_ENCRYPTION_KEY.
+  /// Deleted 30 days after the inquiry is closed (Won / Lost / Spam).
+  idDataEnc         String?
+  idPurgedAt        DateTime?
+  /// Mobile plans: "NEW" (new number) or "PORT" (bring your number)
+  lineOption        String?
+  /// New number: "PHYSICAL" or "ESIM"
+  simType           String?
+  iccid             String?
+  eid               String?
+  imei              String?
+  /// Port-in: the number to move and where it is now
+  portNumber        String?
+  currentCarrier    String?
+  /// Current carrier account number, encrypted like idDataEnc (same 30-day rule)
+  portAccountEnc    String?
+  portAccountLast4  String?
+  /// When the status became Won / Lost / Spam (starts the 30-day clock)
+  closedAt          DateTime?
   preferredContact  String        @default("phone")
   preferredLanguage String        @default("en")
   bestTime          String?
@@ -307,6 +347,7 @@ model Inquiry {
 
   @@index([status, createdAt])
   @@index([ipHash, createdAt])
+  @@index([closedAt])
 }
 
 model InquiryNote {

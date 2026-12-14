@@ -8,6 +8,7 @@ import { dateTime, phone } from "@/lib/format"
 import { getDictionary } from "@/lib/get-dictionary"
 import { guard } from "@/lib/guard"
 import { db } from "@/lib/prisma"
+import { purgeExpiredIdData } from "@/lib/sensitive"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -35,6 +36,7 @@ export default async function DashboardPage(props: {
   const lang = (await props.params).lang as LocaleType
   const d = await getDictionary(lang)
   await guard()
+  await purgeExpiredIdData()
 
   const now = new Date()
   const since14 = new Date(now.getTime() - 13 * DAY)

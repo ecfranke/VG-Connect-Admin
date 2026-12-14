@@ -1,9 +1,30 @@
 import { randomInt } from "node:crypto"
 
-import { PublicInquirySchema } from "@/schemas/inquiry-schema"
+import type { IdData } from "@/lib/sensitive"
+import type { z } from "zod"
+
+import {
+  DomesticIdSchema,
+  EsimSchema,
+  ForeignIdSchema,
+  LineChoiceSchema,
+  NewLineSchema,
+  PhysicalSimSchema,
+  PlanContactSchema,
+  PortInSchema,
+  PostpaidSchema,
+  PublicInquirySchema,
+} from "@/schemas/inquiry-schema"
 
 import { hashIp, json, rejectUnlessInternal } from "@/lib/internal-api"
 import { db } from "@/lib/prisma"
+import {
+  hasDataKey,
+  maskIdData,
+  purgeExpiredIdData,
+  sealAccount,
+  sealIdData,
+} from "@/lib/sensitive"
 
 export const dynamic = "force-dynamic"
 
@@ -61,6 +82,7 @@ export async function POST(req: Request) {
   // Look the plan up ourselves — never trust names/prices sent by the client
   let planTitle: string | null = null
   let carrierName: string | null = null
+  let billing: "PREPAID" | "POSTPAID" | null = null
   if (input.planId && input.type !== "GENERAL") {
     const plan =
       input.type === "MOBILE"
@@ -75,7 +97,94 @@ export async function POST(req: Request) {
     if (!plan) return json({ error: "plan_not_found" }, 422)
     planTitle = plan.titleEn
     carrierName = plan.carrier.name
+    billing = plan.billing
   }
+
+  // What the plan requires: prepaid → contact + full address;
+  // postpaid → also date of birth and one of the two ID sets.
+  const bad = new Set<string>()
+  const check = <T extends z.ZodTypeAny>(schema: T, value: unknown) => {
+    const r = schema.safeParse(value)
+    if (!r.success) {
+      for (const issue of r.error.issues) bad.add(String(issue.path[0]))
+      return null
+    }
+    return r.data as z.infer<T>
+  }
+  let contact: z.infer<typeof PlanContactSchema> | null = null
+  let birthDate: Date | null = null
+  let idData: IdData | null = null
+  if (billing) {
+    contact = check(PlanContactSchema, input)
+  }
+  if (billing === "POSTPAID") {
+    const pp = check(PostpaidSchema, input)
+    if (pp) birthDate = new Date(`${pp.birthDate}T00:00:00Z`)
+    if (pp?.idOption === "DOMESTIC") {
+      const v = check(DomesticIdSchema, input)
+      if (v)
+        idData = {
+          option: "DOMESTIC",
+          id: { type: v.idType, number: v.idNumber, expiry: v.idExpiry },
+          card: { number: v.cardNumber, expiry: v.cardExpiry },
+        }
+    } else if (pp?.idOption === "FOREIGN") {
+      const v = check(ForeignIdSchema, input)
+      if (v)
+        idData = {
+          option: "FOREIGN",
+          passport: {
+            number: v.passportNumber,
+            expiry: v.passportExpiry,
+            nationality: v.nationality,
+          },
+          visa: { number: v.visaNumber, expiry: v.visaExpiry },
+        }
+    }
+  }
+  // Mobile plans: new number (physical SIM / eSIM) or bring your number
+  let line: {
+    lineOption: "NEW" | "PORT"
+    simType?: "PHYSICAL" | "ESIM"
+    iccid?: string | null
+    eid?: string
+    imei?: string
+    portNumber?: string
+    currentCarrier?: string
+    accountNumber?: string
+  } | null = null
+  if (billing && input.type === "MOBILE") {
+    const choice = check(LineChoiceSchema, input)
+    if (choice?.lineOption === "NEW") {
+      const n = check(NewLineSchema, input)
+      if (n?.simType === "PHYSICAL") {
+        const sim = check(PhysicalSimSchema, input)
+        if (sim)
+          line = { lineOption: "NEW", simType: "PHYSICAL", iccid: sim.iccid }
+      } else if (n?.simType === "ESIM") {
+        const e = check(EsimSchema, input)
+        if (e) line = { lineOption: "NEW", simType: "ESIM", ...e }
+      }
+    } else if (choice?.lineOption === "PORT") {
+      const pi = check(PortInSchema, input)
+      if (pi) line = { lineOption: "PORT", ...pi }
+    }
+  }
+
+  if (bad.size > 0) {
+    return json({ error: "validation", fields: [...bad] }, 422)
+  }
+  if ((idData || line?.accountNumber) && !hasDataKey()) {
+    // Never store ID / card numbers unencrypted
+    console.error(
+      "DATA_ENCRYPTION_KEY is missing — refusing to store a postpaid inquiry"
+    )
+    return json({ error: "unavailable" }, 503)
+  }
+  const sealed = idData ? sealIdData(idData) : null
+  const masked = idData ? maskIdData(idData) : null
+  const account = line?.accountNumber ?? null
+  await purgeExpiredIdData()
 
   // Retry on the (very unlikely) reference collision
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -91,6 +200,29 @@ export async function POST(req: Request) {
           phone: input.phone,
           email: input.email,
           postalCode: input.postalCode,
+          planBilling: billing,
+          ...(contact
+            ? {
+                email: contact.email,
+                addressLine: contact.addressLine,
+                addressUnit: contact.addressUnit,
+                city: contact.city,
+                province: contact.province,
+              }
+            : {}),
+          birthDate,
+          idOption: idData?.option ?? null,
+          idMasked: masked ?? undefined,
+          idDataEnc: sealed,
+          lineOption: line?.lineOption ?? null,
+          simType: line?.simType ?? null,
+          iccid: line?.iccid ?? null,
+          eid: line?.eid ?? null,
+          imei: line?.imei ?? null,
+          portNumber: line?.portNumber ?? null,
+          currentCarrier: line?.currentCarrier ?? null,
+          portAccountEnc: account ? sealAccount(account) : null,
+          portAccountLast4: account ? account.slice(-4) : null,
           preferredContact: input.preferredContact,
           preferredLanguage: input.preferredLanguage,
           bestTime: input.bestTime,

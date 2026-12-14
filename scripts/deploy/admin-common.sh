@@ -330,3 +330,22 @@ check_public_site() {
     *) warn "PUBLIC_SITE_URL=$url 的 /api/revalidate 返回 $code：请确认它指向前台网站（http://127.0.0.1:<前台 PORT>）" ;;
   esac
 }
+
+# Customer ID / credit card numbers are encrypted with DATA_ENCRYPTION_KEY.
+# Create one if it's missing (never replace an existing key: old data would
+# become unreadable).
+ensure_data_key() {
+  local current
+  current=$(env_get DATA_ENCRYPTION_KEY "$SHARED/.env")
+  if [[ -n $current && $current != *change_me* ]]; then
+    local bytes
+    bytes=$(node -e 'process.stdout.write(String(Buffer.from(process.argv[1], "base64").length))' "$current")
+    [[ $bytes == 32 ]] || die "DATA_ENCRYPTION_KEY 不正确（应为 32 字节的 base64，用 openssl rand -base64 32 生成）"
+    return
+  fi
+  local key
+  key=$(node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("base64"))')
+  env_set DATA_ENCRYPTION_KEY "$key" "$SHARED/.env"
+  ok "已生成 DATA_ENCRYPTION_KEY（用于加密客户证件号和信用卡号）"
+  warn "请把 $SHARED/.env 里的 DATA_ENCRYPTION_KEY 另外保存一份：丢失或更改后，已保存的证件号将无法读取。"
+}

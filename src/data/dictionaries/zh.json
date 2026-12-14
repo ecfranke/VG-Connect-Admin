@@ -135,7 +135,7 @@
     "SPAM": "垃圾信息"
   },
   "inquiryType": {
-    "MOBILE": "手机",
+    "MOBILE": "手机套餐",
     "INTERNET": "家庭网络",
     "GENERAL": "一般咨询"
   },
@@ -215,7 +215,10 @@
       "Morning": "上午",
       "Afternoon": "下午",
       "Evening": "晚上"
-    }
+    },
+    "billing": "套餐类型",
+    "address": "地址",
+    "birthDate": "生日"
   },
   "carriers": {
     "title": "运营商",
@@ -275,7 +278,9 @@
     "dataCapZh": "用量（中文）",
     "speed": "速度",
     "data": "流量",
-    "searchPlaceholder": "搜索套餐"
+    "searchPlaceholder": "搜索套餐",
+    "billing": "预付 / 后付",
+    "billingHint": "后付费套餐会要求客户填写生日和两种证件。"
   },
   "deals": {
     "title": "优惠活动",
@@ -289,7 +294,7 @@
     "bodyEn": "详情（英文）",
     "bodyZh": "详情（中文）",
     "category": "类别",
-    "categoryMobile": "手机",
+    "categoryMobile": "手机套餐",
     "categoryInternet": "家庭网络",
     "categoryBundle": "组合套餐",
     "ctaLabelEn": "按钮文字（英文）",
@@ -400,7 +405,10 @@
       "status": "更改状态",
       "assign": "分配负责人",
       "note": "添加备注",
-      "inquiry_received": "网站收到新询单"
+      "inquiry_received": "网站收到新询单",
+      "view_sensitive": "查看完整证件号",
+      "delete_sensitive": "删除证件号",
+      "purge_sensitive": "自动删除过期证件号"
     },
     "entities": {
       "User": "账号",
@@ -412,7 +420,8 @@
       "SiteSetting": "网站设置",
       "SecuritySetting": "安全设置",
       "Inquiry": "询单"
-    }
+    },
+    "purged": "{n} 条询单"
   },
   "security": {
     "title": "安全",
@@ -460,5 +469,57 @@
     "enabled": "两步验证已开启",
     "removed": "已移除",
     "methodDisabled": "店主已关闭此方式"
+  },
+  "billing": {
+    "PREPAID": "预付费",
+    "POSTPAID": "后付费"
+  },
+  "idData": {
+    "title": "证件与信用卡",
+    "domestic": "加拿大证件 + 信用卡",
+    "foreign": "外籍护照 + 签证",
+    "idTypes": {
+      "DRIVERS_LICENCE": "驾照",
+      "PROVINCIAL_PHOTO_ID": "省政府带照片身份卡",
+      "PR_CARD": "永久居民卡",
+      "CANADIAN_PASSPORT": "加拿大护照"
+    },
+    "idNumber": "证件号",
+    "idExpiry": "证件过期日",
+    "card": "信用卡",
+    "cardExpiry": "信用卡过期日",
+    "passport": "护照",
+    "passportExpiry": "护照过期日",
+    "nationality": "国籍",
+    "visa": "签证 / 许可",
+    "visaExpiry": "签证过期日",
+    "show": "显示完整号码",
+    "hide": "隐藏",
+    "viewLogged": "每次显示完整号码都会记入操作记录。",
+    "noCvv": "不收集信用卡安全码（CVV）。",
+    "delete": "删除证件和卡号",
+    "deleteConfirm": "要删除证件号和信用卡号吗？",
+    "deleteBody": "只删除号码，询单、姓名和联系方式保留。删除后无法恢复。",
+    "deleted": "已删除证件号和卡号",
+    "purgedOn": "证件号和卡号已于 {date} 删除。",
+    "autoDelete": "将于 {date} 自动删除。",
+    "keyError": "无法解密：服务器上的 DATA_ENCRYPTION_KEY 缺失或已被更改。"
+  },
+  "line": {
+    "title": "号码与 SIM 卡",
+    "option": "号码",
+    "new": "新号码",
+    "port": "转入原号码",
+    "simType": "SIM 卡",
+    "physical": "实体 SIM 卡",
+    "esim": "eSIM",
+    "iccid": "SIM 卡号（ICCID）",
+    "notYet": "未填写，到店领卡",
+    "eid": "EID",
+    "imei": "IMEI",
+    "portNumber": "要转入的号码",
+    "currentCarrier": "当前运营商",
+    "account": "账户号",
+    "accountDeleted": "已删除"
   }
 }

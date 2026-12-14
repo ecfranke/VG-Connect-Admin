@@ -45,6 +45,7 @@ main() {
   ensure_node >/dev/null
   validate_env "$SHARED/.env" "${REQUIRED_ENV[@]}"
   load_ports
+  ensure_data_key
   check_admin_urls
   check_admin_exposure
   sync_firewall_port

@@ -38,6 +38,7 @@ export default async function InternetPlanEditPage(props: {
         titleEn: plan.titleEn,
         titleZh: plan.titleZh ?? "",
         technology: plan.technology,
+        billing: plan.billing,
         downloadMbps: plan.downloadMbps,
         uploadMbps: plan.uploadMbps,
         dataCapEn: plan.dataCapEn,
@@ -75,6 +76,7 @@ export default async function InternetPlanEditPage(props: {
           common: d.common,
           status: d.status,
           internetTech: d.internetTech,
+          billing: d.billing,
         }}
       />
     </PageBody>

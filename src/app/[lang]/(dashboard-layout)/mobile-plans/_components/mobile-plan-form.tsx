@@ -25,10 +25,12 @@ type Dict = {
   common: Record<string, string>
   status: Record<string, string>
   paymentOption: Record<string, string>
+  billing: Record<string, string>
 }
 
 const EMPTY: MobilePlanInput = {
   carrierId: "",
+  billing: "POSTPAID",
   titleEn: "",
   titleZh: "",
   dataEn: "",
@@ -137,6 +139,16 @@ export function MobilePlanForm({
                       options={["BYOD", "FINANCING", "PREPAID"].map((v) => ({
                         value: v,
                         label: d.paymentOption[v],
+                      }))}
+                    />
+                    <SelectField
+                      control={c}
+                      name="billing"
+                      label={p.billing}
+                      hint={p.billingHint}
+                      options={["PREPAID", "POSTPAID"].map((v) => ({
+                        value: v,
+                        label: d.billing[v],
                       }))}
                     />
                   </div>

@@ -42,6 +42,7 @@ export default async function MobilePlanEditPage(props: {
         dataZh: plan.dataZh ?? "",
         network: plan.network as MobilePlanInput["network"],
         paymentOption: plan.paymentOption,
+        billing: plan.billing,
         price: String(plan.price) as never,
         promoPrice:
           plan.promoPrice != null ? (String(plan.promoPrice) as never) : "",
@@ -76,6 +77,7 @@ export default async function MobilePlanEditPage(props: {
           common: d.common,
           status: d.status,
           paymentOption: d.paymentOption,
+          billing: d.billing,
         }}
       />
     </PageBody>
