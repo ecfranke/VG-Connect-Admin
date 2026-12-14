@@ -2,7 +2,7 @@
 
 import { useCallback } from "react"
 import Link from "next/link"
-import { useParams, usePathname } from "next/navigation"
+import { useParams, usePathname, useRouter } from "next/navigation"
 import { Earth } from "lucide-react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
@@ -30,6 +30,7 @@ export function LanguageDropdown({
   dictionary: DictionaryType
 }) {
   const pathname = usePathname()
+  const router = useRouter()
   const params = useParams()
   const { settings, updateSettings } = useSettings()
 
@@ -72,7 +73,15 @@ export function LanguageDropdown({
               <Link
                 key={locale}
                 href={relocalizePathname(pathname, locale)}
-                onClick={() => setLocale(locale)}
+                onClick={(e) => {
+                  setLocale(locale)
+                  // Stay on the same page with the same filters (?status=…&page=…)
+                  const extra = window.location.search + window.location.hash
+                  if (extra && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+                    e.preventDefault()
+                    router.push(relocalizePathname(pathname, locale) + extra)
+                  }
+                }}
               >
                 <DropdownMenuRadioItem value={locale}>
                   {localizedLocaleName}
