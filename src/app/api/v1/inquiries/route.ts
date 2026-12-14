@@ -167,21 +167,27 @@ export async function POST(req: Request) {
     accountNumber?: string
   } | null = null
   if (billing && input.type === "MOBILE") {
+    // Both a new number and a ported one need a SIM: physical (ICCID
+    // optional) or eSIM (EID + IMEI). Porting also needs the number,
+    // current carrier and account number.
     const choice = check(LineChoiceSchema, input)
-    if (choice?.lineOption === "NEW") {
-      const n = check(NewLineSchema, input)
-      if (n?.simType === "PHYSICAL") {
-        const sim = check(PhysicalSimSchema, input)
-        if (sim)
-          line = { lineOption: "NEW", simType: "PHYSICAL", iccid: sim.iccid }
-      } else if (n?.simType === "ESIM") {
-        const e = check(EsimSchema, input)
-        if (e) line = { lineOption: "NEW", simType: "ESIM", ...e }
-      }
-    } else if (choice?.lineOption === "PORT") {
-      const pi = check(PortInSchema, input)
-      if (pi) line = { lineOption: "PORT", ...pi }
-    }
+    const n = check(NewLineSchema, input)
+    const sim =
+      n?.simType === "PHYSICAL"
+        ? (() => {
+            const p = check(PhysicalSimSchema, input)
+            return p ? { simType: "PHYSICAL" as const, iccid: p.iccid } : null
+          })()
+        : n?.simType === "ESIM"
+          ? (() => {
+              const e = check(EsimSchema, input)
+              return e ? { simType: "ESIM" as const, ...e } : null
+            })()
+          : null
+    const port =
+      choice?.lineOption === "PORT" ? check(PortInSchema, input) : undefined
+    if (choice && sim && port !== null)
+      line = { lineOption: choice.lineOption, ...sim, ...(port ?? {}) }
   }
 
   const business = input.customerType === "BUSINESS"

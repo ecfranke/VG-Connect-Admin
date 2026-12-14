@@ -176,22 +176,6 @@ export const ForeignIdSchema = z.object({
 
 /* ── Mobile plans: new number or port-in ─────────────────────────────────── */
 
-export const CURRENT_CARRIERS = [
-  "Rogers",
-  "Fido",
-  "Bell",
-  "Virgin Plus",
-  "TELUS",
-  "Koodo",
-  "Freedom Mobile",
-  "Chatr",
-  "Lucky Mobile",
-  "Public Mobile",
-  "Fizz",
-  "Vidéotron",
-  "SaskTel",
-] as const
-
 const digits = (s: string) => s.replace(/[\s-]/g, "")
 
 export const LineChoiceSchema = z.object({

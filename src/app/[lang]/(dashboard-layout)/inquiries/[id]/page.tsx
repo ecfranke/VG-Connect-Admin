@@ -207,22 +207,8 @@ export default async function InquiryPage(props: {
                         d.line.option,
                         q.lineOption === "PORT" ? d.line.port : d.line.new,
                       ],
-                      ...(q.lineOption === "NEW"
-                        ? [
-                            [
-                              d.line.simType,
-                              q.simType === "ESIM"
-                                ? d.line.esim
-                                : d.line.physical,
-                            ],
-                            ...(q.simType === "ESIM"
-                              ? [
-                                  [d.line.eid, q.eid],
-                                  [d.line.imei, q.imei],
-                                ]
-                              : [[d.line.iccid, q.iccid ?? d.line.notYet]]),
-                          ]
-                        : [
+                      ...(q.lineOption === "PORT"
+                        ? ([
                             [
                               d.line.portNumber,
                               q.portNumber ? phone(q.portNumber) : "—",
@@ -248,7 +234,25 @@ export default async function InquiryPage(props: {
                                 "—"
                               ),
                             ],
-                          ]),
+                          ] as [string, React.ReactNode][])
+                        : []),
+                      // Port-ins saved before SIM type was asked have none
+                      ...(q.simType
+                        ? ([
+                            [
+                              d.line.simType,
+                              q.simType === "ESIM"
+                                ? d.line.esim
+                                : d.line.physical,
+                            ],
+                            ...(q.simType === "ESIM"
+                              ? [
+                                  [d.line.eid, q.eid],
+                                  [d.line.imei, q.imei],
+                                ]
+                              : [[d.line.iccid, q.iccid ?? d.line.notYet]]),
+                          ] as [string, React.ReactNode][])
+                        : []),
                     ] as [string, React.ReactNode][]
                   ).map(([k, v]) => (
                     <div key={k} className="grid gap-0.5">
