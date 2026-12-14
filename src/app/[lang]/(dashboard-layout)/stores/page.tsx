@@ -49,9 +49,16 @@ export default async function StoresPage(props: {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="ps-6">{d.stores.nameEn}</TableHead>
-                <TableHead>{d.stores.address}</TableHead>
-                <TableHead>{d.stores.phone}</TableHead>
+                <TableHead className="w-16 ps-6 text-end">
+                  {d.common.sortOrder}
+                </TableHead>
+                <TableHead>{d.stores.nameEn}</TableHead>
+                <TableHead className="max-md:hidden">
+                  {d.stores.address}
+                </TableHead>
+                <TableHead className="max-md:hidden">
+                  {d.stores.phone}
+                </TableHead>
                 <TableHead>{d.common.status}</TableHead>
                 <TableHead className="pe-6 text-end">
                   <span className="sr-only">{d.common.actions}</span>
@@ -61,13 +68,20 @@ export default async function StoresPage(props: {
             <TableBody>
               {stores.map((s) => (
                 <TableRow key={s.id}>
-                  <TableCell className="ps-6 font-medium">
-                    {pick(s.nameEn, s.nameZh, lang)}
+                  <TableCell className="w-16 ps-6 text-end tabular-nums text-muted-foreground">
+                    {s.sortOrder}
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell className="font-medium">
+                    {pick(s.nameEn, s.nameZh, lang)}
+                    <div className="text-xs font-normal text-muted-foreground md:hidden">
+                      {s.address}, {s.city}
+                      {s.phone && <> · {s.phone}</>}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground max-md:hidden">
                     {s.address}, {s.city} {s.province} {s.postalCode}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap">
+                  <TableCell className="whitespace-nowrap max-md:hidden">
                     {s.phone ?? "—"}
                   </TableCell>
                   <TableCell>

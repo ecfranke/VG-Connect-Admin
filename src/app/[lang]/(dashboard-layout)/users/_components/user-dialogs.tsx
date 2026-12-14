@@ -4,7 +4,7 @@ import { useState } from "react"
 import { resetUserTwoFactor } from "@/actions/security"
 import { createUser, resetUserPassword, setUserActive } from "@/actions/users"
 import { useForm } from "react-hook-form"
-import { KeyRound, Plus, ShieldOff } from "lucide-react"
+import { Ellipsis, KeyRound, Plus, ShieldOff } from "lucide-react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
 
@@ -17,7 +17,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button, ButtonLoading } from "@/components/ui/button"
 import {
@@ -29,6 +28,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Form } from "@/components/ui/form"
 import { SelectField, TextField } from "@/components/admin/fields"
 import { useAction } from "@/components/admin/use-action"
@@ -140,26 +145,86 @@ export function UserRowActions({
   t: T
   user: { id: string; name: string; active: boolean; has2fa: boolean }
 }) {
-  const [open, setOpen] = useState(false)
+  const [pwOpen, setPwOpen] = useState(false)
+  const [resetOpen, setResetOpen] = useState(false)
   const [password, setPassword] = useState("")
   const { pending, execute } = useAction()
   const msg = { saved: t.common.saved, error: t.common.error }
+  const toggleActive = () =>
+    execute(() => setUserActive({ id: user.id, active: !user.active }), msg)
 
   return (
-    <div className="flex justify-end gap-1">
+    <>
+      {/* Wide screens: the actions as buttons */}
+      <div className="flex justify-end gap-1 max-md:hidden">
+        <Button variant="ghost" size="sm" onClick={() => setPwOpen(true)}>
+          <KeyRound className="me-1.5 size-4" aria-hidden />
+          {t.resetPassword}
+        </Button>
+        {user.has2fa && (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={pending}
+            onClick={() => setResetOpen(true)}
+          >
+            <ShieldOff className="me-1.5 size-4" aria-hidden />
+            {t.reset2fa}
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={pending}
+          className={
+            user.active ? "text-destructive hover:text-destructive" : undefined
+          }
+          onClick={toggleActive}
+        >
+          {user.active ? t.deactivate : t.activate}
+        </Button>
+      </div>
+
+      {/* Phones: the same actions in a menu, so the row fits the screen */}
+      <div className="flex justify-end md:hidden">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`${t.common.actions} · ${user.name}`}
+            >
+              <Ellipsis className="size-4" aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setPwOpen(true)}>
+              <KeyRound className="me-2 size-4" aria-hidden />
+              {t.resetPassword}
+            </DropdownMenuItem>
+            {user.has2fa && (
+              <DropdownMenuItem onSelect={() => setResetOpen(true)}>
+                <ShieldOff className="me-2 size-4" aria-hidden />
+                {t.reset2fa}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem
+              onSelect={toggleActive}
+              className={user.active ? "text-destructive" : undefined}
+            >
+              {user.active ? t.deactivate : t.activate}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
       <Dialog
-        open={open}
+        open={pwOpen}
         onOpenChange={(o) => {
-          setOpen(o)
+          setPwOpen(o)
           setPassword("")
         }}
       >
-        <DialogTrigger asChild>
-          <Button variant="ghost" size="sm">
-            <KeyRound className="me-1.5 size-4" aria-hidden />
-            {t.resetPassword}
-          </Button>
-        </DialogTrigger>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>
@@ -172,7 +237,7 @@ export function UserRowActions({
             onSubmit={(e) => {
               e.preventDefault()
               execute(() => resetUserPassword({ id: user.id, password }), msg, {
-                onSuccess: () => setOpen(false),
+                onSuccess: () => setPwOpen(false),
               })
             }}
           >
@@ -204,49 +269,26 @@ export function UserRowActions({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {user.has2fa && (
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="ghost" size="sm" disabled={pending}>
-              <ShieldOff className="me-1.5 size-4" aria-hidden />
+
+      <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t.reset2faConfirm} · {user.name}
+            </AlertDialogTitle>
+            <AlertDialogDescription>{t.reset2faBody}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-white hover:bg-destructive/90"
+              onClick={() => execute(() => resetUserTwoFactor(user.id), msg)}
+            >
               {t.reset2fa}
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t.reset2faConfirm} · {user.name}
-              </AlertDialogTitle>
-              <AlertDialogDescription>{t.reset2faBody}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
-              <AlertDialogAction
-                className="bg-destructive text-white hover:bg-destructive/90"
-                onClick={() => execute(() => resetUserTwoFactor(user.id), msg)}
-              >
-                {t.reset2fa}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled={pending}
-        className={
-          user.active ? "text-destructive hover:text-destructive" : undefined
-        }
-        onClick={() =>
-          execute(
-            () => setUserActive({ id: user.id, active: !user.active }),
-            msg
-          )
-        }
-      >
-        {user.active ? t.deactivate : t.activate}
-      </Button>
-    </div>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   )
 }

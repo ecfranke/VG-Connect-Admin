@@ -146,6 +146,7 @@ main() {
   release_flow
 
   create_owner_if_missing
+  check_public_site
   if is_loopback_host; then
     bt_admin_instructions
   elif [[ $SKIP_FIREWALL == 1 ]]; then

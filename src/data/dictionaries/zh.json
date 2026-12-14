@@ -31,7 +31,8 @@
       "account": "我的账号"
     },
     "security": "安全",
-    "account": "我的账号"
+    "account": "我的账号",
+    "toggleSidebar": "显示或隐藏侧栏"
   },
   "label": {
     "soon": "即将推出",
@@ -286,7 +287,12 @@
     "endsAt": "结束",
     "dateHint": "留空则一直有效，直到你归档。",
     "allCarriers": "所有运营商",
-    "schedule": "时间安排"
+    "schedule": "时间安排",
+    "highlightEn": "大字信息（英文）",
+    "highlightZh": "大字信息（中文）",
+    "highlightNoteEn": "大字下方说明（英文）",
+    "highlightNoteZh": "大字下方说明（中文）",
+    "highlightHint": "可选。在色板下半部大字显示，例如「省 $20」。留空则色板变矮。"
   },
   "stores": {
     "title": "门店",

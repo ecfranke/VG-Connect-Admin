@@ -10,7 +10,6 @@ import { ensureLocalizedPathname } from "@/lib/i18n"
 
 import { BrandMark } from "@/components/brand-mark"
 import { LanguageDropdown } from "@/components/language-dropdown"
-import { FullscreenToggle } from "@/components/layout/full-screen-toggle"
 import { UserDropdown } from "@/components/layout/user-dropdown"
 import { ModeDropdown } from "@/components/mode-dropdown"
 import { ToggleMobileSidebar } from "../toggle-mobile-sidebar"
@@ -25,7 +24,7 @@ export function BottomBarHeader({
 
   return (
     <div className="container flex h-14 justify-between items-center gap-4">
-      <ToggleMobileSidebar />
+      <ToggleMobileSidebar label={dictionary.navigation.toggleSidebar} />
       <Link
         href={ensureLocalizedPathname("/", locale)}
         className="hidden text-foreground font-black lg:flex"
@@ -33,7 +32,6 @@ export function BottomBarHeader({
         <BrandMark />
       </Link>
       <div className="flex gap-2">
-        <FullscreenToggle />
         <ModeDropdown dictionary={dictionary} />
         <LanguageDropdown dictionary={dictionary} />
         <UserDropdown dictionary={dictionary} locale={locale} />

@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { MobileList } from "@/components/admin/mobile-list"
 
 export type CatalogRow = {
   id: string
@@ -23,6 +24,8 @@ export type CatalogRow = {
   title: string
   subtitle?: string
   featured?: boolean
+  /** The item's sort order (smaller = earlier on the public site) */
+  order?: number
   cells: ReactNode[]
 }
 
@@ -36,6 +39,7 @@ export function CatalogList({
   featuredLabel,
   filters,
   search,
+  orderLabel,
 }: {
   newHref: string
   newLabel: string
@@ -43,6 +47,8 @@ export function CatalogList({
   rows: CatalogRow[]
   emptyText: string
   featuredLabel: string
+  /** Shows a narrow sort-order column first when set */
+  orderLabel?: string
   filters?: { label: string; href: string; active: boolean }[]
   search?: {
     name: string
@@ -103,56 +109,90 @@ export function CatalogList({
         {rows.length === 0 ? (
           <p className="p-6 text-sm text-muted-foreground">{emptyText}</p>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {columns.map((c, i) => (
-                  <TableHead
-                    key={c}
-                    className={cn(
-                      i === 0 && "ps-6",
-                      i === columns.length - 1 && "pe-6"
-                    )}
-                  >
-                    {c}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r) => (
-                <TableRow key={r.id} className="relative">
-                  <TableCell className="ps-6">
-                    <Link
-                      href={r.href}
-                      className="font-medium after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
-                    >
-                      {r.title}
-                    </Link>
+          <>
+            <MobileList
+              items={rows.map((r) => ({
+                id: r.id,
+                href: r.href,
+                lead: orderLabel ? (r.order ?? 0) : undefined,
+                title: (
+                  <>
+                    {r.title}
                     {r.featured && (
                       <Star
                         className="ms-1.5 inline size-3.5 fill-amber-400 text-amber-500"
                         aria-label={featuredLabel}
                       />
                     )}
-                    {r.subtitle && (
-                      <div className="text-xs text-muted-foreground">
-                        {r.subtitle}
-                      </div>
+                  </>
+                ),
+                trailing: r.cells.at(-1),
+                meta: r.cells.slice(0, -1),
+              }))}
+            />
+            <div className="max-md:hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    {orderLabel && (
+                      <TableHead className="w-16 ps-6 text-end">
+                        {orderLabel}
+                      </TableHead>
                     )}
-                  </TableCell>
-                  {r.cells.map((cell, i) => (
-                    <TableCell
-                      key={i}
-                      className={cn(i === r.cells.length - 1 && "pe-6")}
-                    >
-                      {cell}
-                    </TableCell>
+                    {columns.map((c, i) => (
+                      <TableHead
+                        key={c}
+                        className={cn(
+                          i === 0 && !orderLabel && "ps-6",
+                          i === columns.length - 1 && "pe-6"
+                        )}
+                      >
+                        {c}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((r) => (
+                    <TableRow key={r.id} className="relative">
+                      {orderLabel && (
+                        <TableCell className="w-16 ps-6 text-end tabular-nums text-muted-foreground">
+                          {r.order ?? 0}
+                        </TableCell>
+                      )}
+                      <TableCell className={cn(!orderLabel && "ps-6")}>
+                        <Link
+                          href={r.href}
+                          className="font-medium after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                        >
+                          {r.title}
+                        </Link>
+                        {r.featured && (
+                          <Star
+                            className="ms-1.5 inline size-3.5 fill-amber-400 text-amber-500"
+                            aria-label={featuredLabel}
+                          />
+                        )}
+                        {r.subtitle && (
+                          <div className="text-xs text-muted-foreground">
+                            {r.subtitle}
+                          </div>
+                        )}
+                      </TableCell>
+                      {r.cells.map((cell, i) => (
+                        <TableCell
+                          key={i}
+                          className={cn(i === r.cells.length - 1 && "pe-6")}
+                        >
+                          {cell}
+                        </TableCell>
+                      ))}
+                    </TableRow>
                   ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                </TableBody>
+              </Table>
+            </div>
+          </>
         )}
       </Card>
     </>

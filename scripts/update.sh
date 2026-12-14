@@ -50,6 +50,7 @@ main() {
   sync_firewall_port
 
   release_flow
+  check_public_site
 
   step "更新完成"
   info "查看日志：journalctl -u $SERVICE -f"

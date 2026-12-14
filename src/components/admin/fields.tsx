@@ -71,6 +71,10 @@ export function TextField<T extends FieldValues>({
                 className={prefix ? "ps-7" : undefined}
                 {...field}
                 value={field.value ?? ""}
+                // A scroll wheel over a focused number box silently changes it
+                onWheel={
+                  type === "number" ? (e) => e.currentTarget.blur() : undefined
+                }
               />
             </div>
           </FormControl>
@@ -101,6 +105,9 @@ export function TextareaField<T extends FieldValues>({
             <Textarea
               rows={rows}
               placeholder={placeholder}
+              // Grow with the text instead of hiding it behind a scrollbar
+              className="field-sizing-content max-h-[60vh]"
+              style={{ minHeight: `calc(${rows} * 1.5em + 1rem)` }}
               {...field}
               value={field.value ?? ""}
             />

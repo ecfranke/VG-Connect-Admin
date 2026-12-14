@@ -60,8 +60,12 @@ export default async function UsersPage(props: {
             <TableRow>
               <TableHead className="ps-6">{d.users.name}</TableHead>
               <TableHead>{d.users.role}</TableHead>
-              <TableHead>{d.users.twoFactor}</TableHead>
-              <TableHead>{d.users.lastLogin}</TableHead>
+              <TableHead className="max-md:hidden">
+                {d.users.twoFactor}
+              </TableHead>
+              <TableHead className="max-md:hidden">
+                {d.users.lastLogin}
+              </TableHead>
               <TableHead>{d.common.status}</TableHead>
               <TableHead className="pe-6 text-end">
                 <span className="sr-only">{d.common.actions}</span>
@@ -81,9 +85,21 @@ export default async function UsersPage(props: {
                     )}
                   </div>
                   <div className="text-xs text-muted-foreground">{u.email}</div>
+                  <div className="text-xs text-muted-foreground md:hidden">
+                    {d.users.twoFactor}:{" "}
+                    {u.totpEnabledAt || u._count.passkeys
+                      ? d.users.twoFactorOn
+                      : d.users.twoFactorOff}
+                    {" · "}
+                    {u.lastLoginAt
+                      ? dateTime(u.lastLoginAt, lang)
+                      : d.users.never}
+                  </div>
                 </TableCell>
-                <TableCell>{d.role[u.role]}</TableCell>
-                <TableCell className="text-xs whitespace-nowrap">
+                <TableCell className="whitespace-nowrap">
+                  {d.role[u.role]}
+                </TableCell>
+                <TableCell className="text-xs whitespace-nowrap max-md:hidden">
                   {u.totpEnabledAt || u._count.passkeys ? (
                     <span>
                       {d.users.twoFactorOn}
@@ -105,7 +121,7 @@ export default async function UsersPage(props: {
                     </span>
                   )}
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                <TableCell className="text-xs text-muted-foreground whitespace-nowrap max-md:hidden">
                   {u.lastLoginAt
                     ? dateTime(u.lastLoginAt, lang)
                     : d.users.never}

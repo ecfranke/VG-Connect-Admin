@@ -50,9 +50,16 @@ export default async function CarriersPage(props: {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="ps-6">{d.carriers.name}</TableHead>
-                <TableHead>{d.carriers.parentName}</TableHead>
-                <TableHead>{d.carriers.slug}</TableHead>
+                <TableHead className="w-16 ps-6 text-end">
+                  {d.common.sortOrder}
+                </TableHead>
+                <TableHead>{d.carriers.name}</TableHead>
+                <TableHead className="max-md:hidden">
+                  {d.carriers.parentName}
+                </TableHead>
+                <TableHead className="max-md:hidden">
+                  {d.carriers.slug}
+                </TableHead>
                 <TableHead className="text-end">{d.carriers.plans}</TableHead>
                 <TableHead>{d.common.status}</TableHead>
                 <TableHead className="pe-6 text-end">
@@ -63,7 +70,10 @@ export default async function CarriersPage(props: {
             <TableBody>
               {carriers.map((c) => (
                 <TableRow key={c.id}>
-                  <TableCell className="ps-6 font-medium">
+                  <TableCell className="w-16 ps-6 text-end tabular-nums text-muted-foreground">
+                    {c.sortOrder}
+                  </TableCell>
+                  <TableCell className="font-medium">
                     <CarrierDot color={c.brandColor} name={c.name} />
                     {c.nameZh && (
                       <span className="ms-2 text-muted-foreground">
@@ -71,10 +81,12 @@ export default async function CarriersPage(props: {
                       </span>
                     )}
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell className="text-muted-foreground max-md:hidden">
                     {c.parentName ?? "—"}
                   </TableCell>
-                  <TableCell className="font-mono text-xs">{c.slug}</TableCell>
+                  <TableCell className="font-mono text-xs max-md:hidden">
+                    {c.slug}
+                  </TableCell>
                   <TableCell className="text-end tabular-nums">
                     {c._count.mobilePlans + c._count.internetPlans}
                   </TableCell>

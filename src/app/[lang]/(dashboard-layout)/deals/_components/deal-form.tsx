@@ -35,6 +35,10 @@ const EMPTY: PromotionInput = {
   titleZh: "",
   subtitleEn: "",
   subtitleZh: "",
+  highlightEn: "",
+  highlightZh: "",
+  highlightNoteEn: "",
+  highlightNoteZh: "",
   bodyEn: "",
   bodyZh: "",
   category: "mobile",
@@ -87,6 +91,12 @@ export function DealForm({
   const subtitle =
     form.watch(lang === "zh" ? "subtitleZh" : "subtitleEn") ||
     form.watch("subtitleEn")
+  const highlight =
+    form.watch(lang === "zh" ? "highlightZh" : "highlightEn") ||
+    form.watch("highlightEn")
+  const highlightNote =
+    form.watch(lang === "zh" ? "highlightNoteZh" : "highlightNoteEn") ||
+    form.watch("highlightNoteEn")
 
   return (
     <Form {...form}>
@@ -159,6 +169,27 @@ export function DealForm({
                       control={c}
                       name="subtitleZh"
                       label={t.subtitleZh}
+                    />
+                    <TextField
+                      control={c}
+                      name="highlightEn"
+                      label={t.highlightEn}
+                      hint={t.highlightHint}
+                    />
+                    <TextField
+                      control={c}
+                      name="highlightZh"
+                      label={t.highlightZh}
+                    />
+                    <TextField
+                      control={c}
+                      name="highlightNoteEn"
+                      label={t.highlightNoteEn}
+                    />
+                    <TextField
+                      control={c}
+                      name="highlightNoteZh"
+                      label={t.highlightNoteZh}
                     />
                     <TextareaField
                       control={c}
@@ -265,6 +296,14 @@ export function DealForm({
                 </p>
                 {subtitle && (
                   <p className="mt-1 text-sm opacity-80">{subtitle}</p>
+                )}
+                {highlight && (
+                  <p className="mt-6 text-4xl font-semibold tracking-tight">
+                    {highlight}
+                  </p>
+                )}
+                {highlightNote && (
+                  <p className="mt-1 text-xs opacity-80">{highlightNote}</p>
                 )}
               </div>
             </>

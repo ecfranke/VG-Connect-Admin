@@ -234,6 +234,12 @@ model Promotion {
   titleZh    String?
   subtitleEn String?
   subtitleZh String?
+  /// Big text in the lower half of the tile, e.g. "$20 off" / "省 $20"
+  highlightEn String?
+  highlightZh String?
+  /// Small line under the big text, e.g. "every month for 24 months"
+  highlightNoteEn String?
+  highlightNoteZh String?
   bodyEn     String?
   bodyZh     String?
   /// "mobile" | "internet" | "bundle" — drives which inquiry form the CTA opens

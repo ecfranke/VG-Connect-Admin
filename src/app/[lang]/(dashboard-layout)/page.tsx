@@ -20,6 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { InquiriesChart } from "./_components/inquiries-chart"
+import { MobileList } from "@/components/admin/mobile-list"
 import { PageBody, PageHeader } from "@/components/admin/page-header"
 import { StatusBadge } from "@/components/admin/status-badge"
 
@@ -128,7 +129,7 @@ export default async function DashboardPage(props: {
     <PageBody>
       <PageHeader title={d.dashboard.title} subtitle={d.dashboard.subtitle} />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {tiles.map((t) => (
           <Link
             key={t.label}
@@ -136,12 +137,12 @@ export default async function DashboardPage(props: {
             className="group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Card className="h-full transition-colors group-hover:bg-accent/50">
-              <CardHeader className="pb-2">
+              <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   {t.label}
                 </CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
                 <p className="text-3xl font-semibold tabular-nums tracking-tight">
                   {t.value}
                 </p>
@@ -186,54 +187,75 @@ export default async function DashboardPage(props: {
                 {d.common.noData}
               </p>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="ps-6">
-                      {d.inquiries.customer}
-                    </TableHead>
-                    <TableHead>{d.inquiries.plan}</TableHead>
-                    <TableHead>{d.common.status}</TableHead>
-                    <TableHead className="pe-6 text-end">
-                      {d.inquiries.received}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {recent.map((q) => (
-                    <TableRow key={q.id}>
-                      <TableCell className="ps-6">
-                        <Link
-                          href={`/${lang}/inquiries/${q.id}`}
-                          className="font-medium hover:underline"
-                        >
-                          {q.name}
-                        </Link>
-                        <div className="text-xs text-muted-foreground">
-                          {phone(q.phone)}
-                        </div>
-                      </TableCell>
-                      <TableCell className="max-w-48 truncate">
-                        {q.planTitle ?? d.inquiryType[q.type]}
-                        {q.carrierName && (
-                          <div className="text-xs text-muted-foreground">
-                            {q.carrierName}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <StatusBadge
-                          status={q.status}
-                          label={d.inquiryStatus[q.status]}
-                        />
-                      </TableCell>
-                      <TableCell className="pe-6 text-end text-xs text-muted-foreground whitespace-nowrap">
-                        {dateTime(q.createdAt, lang)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <>
+                <MobileList
+                  items={recent.map((q) => ({
+                    id: q.id,
+                    href: `/${lang}/inquiries/${q.id}`,
+                    title: q.name,
+                    trailing: (
+                      <StatusBadge
+                        status={q.status}
+                        label={d.inquiryStatus[q.status]}
+                      />
+                    ),
+                    meta: [
+                      q.planTitle ?? d.inquiryType[q.type],
+                      dateTime(q.createdAt, lang),
+                    ],
+                  }))}
+                />
+                <div className="max-md:hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="ps-6">
+                          {d.inquiries.customer}
+                        </TableHead>
+                        <TableHead>{d.inquiries.plan}</TableHead>
+                        <TableHead>{d.common.status}</TableHead>
+                        <TableHead className="pe-6 text-end">
+                          {d.inquiries.received}
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {recent.map((q) => (
+                        <TableRow key={q.id}>
+                          <TableCell className="ps-6">
+                            <Link
+                              href={`/${lang}/inquiries/${q.id}`}
+                              className="font-medium hover:underline"
+                            >
+                              {q.name}
+                            </Link>
+                            <div className="text-xs text-muted-foreground">
+                              {phone(q.phone)}
+                            </div>
+                          </TableCell>
+                          <TableCell className="max-w-48 truncate">
+                            {q.planTitle ?? d.inquiryType[q.type]}
+                            {q.carrierName && (
+                              <div className="text-xs text-muted-foreground">
+                                {q.carrierName}
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge
+                              status={q.status}
+                              label={d.inquiryStatus[q.status]}
+                            />
+                          </TableCell>
+                          <TableCell className="pe-6 text-end text-xs text-muted-foreground whitespace-nowrap">
+                            {dateTime(q.createdAt, lang)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </>
             )}
           </CardContent>
         </Card>

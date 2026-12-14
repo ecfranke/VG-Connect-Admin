@@ -44,11 +44,8 @@ export default async function MobilePlansPage(props: {
   const plans = await db.mobilePlan.findMany({
     where,
     include: { carrier: true },
-    orderBy: [
-      { carrier: { sortOrder: "asc" } },
-      { sortOrder: "asc" },
-      { price: "asc" },
-    ],
+    // Same order as the public site: the plan's sort order, then price
+    orderBy: [{ sortOrder: "asc" }, { price: "asc" }],
   })
 
   const base = `/${lang}/mobile-plans`
@@ -71,6 +68,7 @@ export default async function MobilePlansPage(props: {
         newHref={`${base}/new`}
         newLabel={d.plans.add}
         featuredLabel={d.common.featured}
+        orderLabel={d.common.sortOrder}
         emptyText={d.common.noData}
         filters={filters}
         search={{
@@ -90,6 +88,7 @@ export default async function MobilePlansPage(props: {
         ]}
         rows={plans.map((p) => ({
           id: p.id,
+          order: p.sortOrder,
           href: `${base}/${p.id}`,
           title: pick(p.titleEn, p.titleZh, lang),
           subtitle: p.badgeEn ? pick(p.badgeEn, p.badgeZh, lang) : undefined,

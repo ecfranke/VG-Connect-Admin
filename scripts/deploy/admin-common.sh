@@ -215,3 +215,33 @@ bt_admin_instructions() {
   ${C_B}完成后：${C_0}用 https://$show 登录 →「安全」里按需打开两步验证和按 IP 限制登录。
 MSG
 }
+
+# After you save in the admin it pings PUBLIC_SITE_URL so the website updates
+# at once. A wrong address fails silently and changes take ~60 s — check it.
+check_public_site() {
+  local url key hdr code
+  url=$(env_get PUBLIC_SITE_URL "$SHARED/.env")
+  key=$(env_get INTERNAL_API_KEY "$SHARED/.env")
+  if [[ -z $url ]]; then
+    warn "没有设置 PUBLIC_SITE_URL：后台保存后，前台要等 60 秒才会更新。"
+    return
+  fi
+  hdr=$(mktemp)
+  chmod 600 "$hdr"
+  printf 'Authorization: Bearer %s\n' "$key" >"$hdr"
+  local body
+  body=$(mktemp)
+  code=$(curl -s -o "$body" -w '%{http_code}' --max-time 5 -X POST -H @"$hdr" "${url%/}/api/revalidate" || true)
+  rm -f "$hdr"
+  # Only the website answers {"ok":true}; anything else is the wrong server
+  if [[ $code == 200 ]] && ! grep -q '"ok":true' "$body"; then code=wrong; fi
+  rm -f "$body"
+  case $code in
+    200) ok "能通知前台刷新（$url）：后台保存后前台立即更新" ;;
+    401) warn "前台拒绝了刷新通知：两边的 INTERNAL_API_KEY 不一致。前台要等 60 秒才会更新。" ;;
+    000) warn "连不上 PUBLIC_SITE_URL=$url ——后台保存后前台要等 60 秒才更新。"
+         warn "同一台服务器时应填 http://127.0.0.1:<前台 .env 里的 PORT>（前台还没部署的话，部署完再检查）" ;;
+    wrong) warn "PUBLIC_SITE_URL=$url 不是前台网站（可能填成了后台地址）：请改成 http://127.0.0.1:<前台 PORT>" ;;
+    *) warn "PUBLIC_SITE_URL=$url 的 /api/revalidate 返回 $code：请确认它指向前台网站（http://127.0.0.1:<前台 PORT>）" ;;
+  esac
+}

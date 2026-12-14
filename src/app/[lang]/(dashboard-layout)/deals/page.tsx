@@ -48,6 +48,7 @@ export default async function DealsPage(props: {
         newHref={`${base}/new`}
         newLabel={d.deals.add}
         featuredLabel={d.common.featured}
+        orderLabel={d.common.sortOrder}
         emptyText={d.common.noData}
         filters={[
           { label: d.common.all, href: base, active: !status },
@@ -66,6 +67,7 @@ export default async function DealsPage(props: {
         ]}
         rows={deals.map((p) => ({
           id: p.id,
+          order: p.sortOrder,
           href: `${base}/${p.id}`,
           title: pick(p.titleEn, p.titleZh, lang),
           subtitle: p.subtitleEn

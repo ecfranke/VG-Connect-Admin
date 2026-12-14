@@ -31,7 +31,8 @@
       "account": "My Account"
     },
     "security": "Security",
-    "account": "My Account"
+    "account": "My Account",
+    "toggleSidebar": "Show or hide sidebar"
   },
   "label": {
     "soon": "Soon",
@@ -286,7 +287,12 @@
     "endsAt": "Ends",
     "dateHint": "Leave empty to run until you archive it.",
     "allCarriers": "All carriers",
-    "schedule": "Schedule"
+    "schedule": "Schedule",
+    "highlightEn": "Big text (English)",
+    "highlightZh": "Big text (Chinese)",
+    "highlightNoteEn": "Under the big text (English)",
+    "highlightNoteZh": "Under the big text (Chinese)",
+    "highlightHint": "Optional. Shown large in the lower half of the tile, e.g. “$20 off”. Leave empty for a shorter tile."
   },
   "stores": {
     "title": "Stores",

@@ -5,7 +5,7 @@ import { PanelLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useSidebar } from "@/components/ui/sidebar"
 
-export function ToggleMobileSidebar() {
+export function ToggleMobileSidebar({ label }: { label: string }) {
   const { isMobile, openMobile, setOpenMobile } = useSidebar()
 
   if (isMobile) {
@@ -15,7 +15,8 @@ export function ToggleMobileSidebar() {
         variant="ghost"
         size="icon"
         onClick={() => setOpenMobile(!openMobile)}
-        aria-label="Toggle Sidebar"
+        aria-label={label}
+        title={label}
       >
         <PanelLeft className="h-4 w-4" />
       </Button>

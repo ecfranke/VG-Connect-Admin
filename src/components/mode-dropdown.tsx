@@ -46,7 +46,12 @@ export function ModeDropdown({ dictionary }: { dictionary: DictionaryType }) {
   return (
     <DropdownMenu dir={direction}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Mode">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={dictionary.navigation.mode.mode}
+          title={dictionary.navigation.mode.mode}
+        >
           <ModeIcon className="size-4" />
         </Button>
       </DropdownMenuTrigger>

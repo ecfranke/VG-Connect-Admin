@@ -50,11 +50,8 @@ export default async function InternetPlansPage(props: {
   const plans = await db.internetPlan.findMany({
     where,
     include: { carrier: true },
-    orderBy: [
-      { carrier: { sortOrder: "asc" } },
-      { sortOrder: "asc" },
-      { price: "asc" },
-    ],
+    // Same order as the public site: the plan's sort order, then price
+    orderBy: [{ sortOrder: "asc" }, { price: "asc" }],
   })
 
   const base = `/${lang}/internet-plans`
@@ -69,6 +66,7 @@ export default async function InternetPlansPage(props: {
         newHref={`${base}/new`}
         newLabel={d.plans.add}
         featuredLabel={d.common.featured}
+        orderLabel={d.common.sortOrder}
         emptyText={d.common.noData}
         filters={[
           { label: d.common.all, href: base, active: !status },
@@ -95,6 +93,7 @@ export default async function InternetPlansPage(props: {
         ]}
         rows={plans.map((p) => ({
           id: p.id,
+          order: p.sortOrder,
           href: `${base}/${p.id}`,
           title: pick(p.titleEn, p.titleZh, lang),
           subtitle: p.badgeEn ? pick(p.badgeEn, p.badgeZh, lang) : undefined,
