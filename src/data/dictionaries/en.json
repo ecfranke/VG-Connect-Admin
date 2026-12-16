@@ -158,8 +158,8 @@
   },
   "role": {
     "OWNER": "Super Admin",
+    "ADMIN": "Admin",
     "STAFF": "Staff",
-    "DISPATCHER": "Dispatcher",
     "AGENCY_ADMIN": "Agency Admin",
     "AGENCY_MEMBER": "Agency Rep",
     "PROCESSOR": "Order Processor"
@@ -254,7 +254,9 @@
     "subtitleProcessor": "Orders dispatched to your brands. Record the result when you’re done.",
     "agency": "Agency",
     "direct": "Direct",
-    "sourceEntry": "Entered by {name}"
+    "sourceEntry": "Entered by {name}",
+    "firstName": "First name",
+    "lastName": "Last name"
   },
   "carriers": {
     "title": "Carriers",
@@ -438,7 +440,9 @@
     "deleteConfirm": "Delete {name}’s account?",
     "deleteBody": "They can’t sign in anymore and the email can be used for a new account. Orders, notes and log entries they worked on stay, shown as “Name (deleted)”. This can’t be undone.",
     "lastOwner": "At least one active super admin has to remain.",
-    "deletedSuffix": " (deleted)"
+    "deletedSuffix": " (deleted)",
+    "subtitleAdmin": "Our company’s staff accounts. Admins can add staff; a super admin changes or disables them.",
+    "addStaff": "Add Staff"
   },
   "audit": {
     "title": "Activity Log",
@@ -525,7 +529,7 @@
     "requireSection": "Required For",
     "requireHint": "Selected roles must set up two-step verification at their next sign-in. Others can still turn it on for themselves.",
     "requireOwner": "Super admins",
-    "requireStaff": "Staff and dispatchers",
+    "requireStaff": "Admins and staff",
     "needsMethod": "Turn on two-step verification and at least one method before requiring it.",
     "ownerWarning": "If you require it for owners and lose your phone, no one can reset your two-step verification from the admin.",
     "status": "Status",
@@ -765,7 +769,9 @@
     "openForm": "Open the Form",
     "errNoLinks": "Your company can’t send customer links right now. Use Enter Order Myself.",
     "errNotReturned": "This order is no longer returned.",
-    "errEmailRate": "Too many emails sent this hour. Try again later, or use the QR code or copy the link."
+    "errEmailRate": "Too many emails sent this hour. Try again later, or use the QR code or copy the link.",
+    "firstName": "First name",
+    "lastName": "Last name"
   },
   "orders": {
     "flow": "Progress",
@@ -822,7 +828,7 @@
   },
   "agencies": {
     "title": "Agencies",
-    "subtitle": "Our sub-agents. Orders they collect come into the system and are dispatched to carriers by our dispatchers.",
+    "subtitle": "Our sub-agents. Orders they collect come into the system; we review them and dispatch them to carriers.",
     "add": "New Agency",
     "addHint": "This also creates the agency’s first admin account; they add the rest of their people.",
     "name": "Company name",

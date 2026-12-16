@@ -68,7 +68,7 @@ const UpdateSchema = z.object({
 
 /** Super admin: rename, or switch the whole agency off (all its accounts) */
 export async function updateAgency(input: unknown): Promise<ActionResult> {
-  const me = await authenticateUser(CAN.createAgencies).catch(() => null)
+  const me = await authenticateUser(CAN.manageAgencies).catch(() => null)
   if (!me) return { ok: false, error: "forbidden" }
   const p = UpdateSchema.safeParse(input)
   if (!p.success) return { ok: false, error: "validation" }

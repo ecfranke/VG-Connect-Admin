@@ -86,6 +86,8 @@ export default async function InquiriesPage(props: {
       ? {
           OR: [
             { name: { contains: q, mode: "insensitive" } },
+            { firstName: { contains: q, mode: "insensitive" } },
+            { lastName: { contains: q, mode: "insensitive" } },
             { companyName: { contains: q, mode: "insensitive" } },
             { email: { contains: q, mode: "insensitive" } },
             { phone: { contains: q.replace(/\D/g, "") || q } },

@@ -119,7 +119,21 @@ export default async function InquiryPage(props: {
       currencyDisplay: "narrowSymbol",
     }).format(n)
 
+  // As on the customer's ID: 姓 then 名 in Chinese, First then Last in English
+  const nameRows: [string, React.ReactNode][] =
+    q.firstName || q.lastName
+      ? lang === "zh"
+        ? [
+            [d.inquiries.lastName, q.lastName || "—"],
+            [d.inquiries.firstName, q.firstName || "—"],
+          ]
+        : [
+            [d.inquiries.firstName, q.firstName || "—"],
+            [d.inquiries.lastName, q.lastName || "—"],
+          ]
+      : []
   const rows: [string, React.ReactNode][] = [
+    ...nameRows,
     [d.inquiries.type, d.inquiryType[q.type]],
     ...(internal
       ? ([[d.inquiries.agency, q.agency?.name ?? d.inquiries.direct]] as [

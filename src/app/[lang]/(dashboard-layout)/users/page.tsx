@@ -1,8 +1,9 @@
 import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
+import { CAN } from "@/lib/access"
 import { getDictionary } from "@/lib/get-dictionary"
-import { OWNER_ONLY, guard } from "@/lib/guard"
+import { guard } from "@/lib/guard"
 import { db } from "@/lib/prisma"
 
 import { AddUserDialog } from "./_components/user-dialogs"
@@ -19,12 +20,14 @@ export default async function UsersPage(props: {
 }) {
   const lang = (await props.params).lang as LocaleType
   const d = await getDictionary(lang)
-  const me = await guard(OWNER_ONLY)
+  const me = await guard(CAN.addStaff)
   if (!me) return <Forbidden locale={lang} />
+  // Admins see and add 员工 accounts only; super admins manage everyone
+  const owner = me.role === "OWNER"
 
   const [users, carriers, agencies] = await Promise.all([
     db.user.findMany({
-      where: { deletedAt: null },
+      where: { deletedAt: null, ...(owner ? {} : { role: "STAFF" as const }) },
       orderBy: [{ active: "desc" }, { role: "asc" }, { name: "asc" }],
       select: userSelect,
     }),
@@ -43,16 +46,23 @@ export default async function UsersPage(props: {
     <PageBody>
       <PageHeader
         title={d.users.title}
-        subtitle={d.users.subtitle}
-        actions={<AddUserDialog t={t} carriers={carriers} />}
+        subtitle={owner ? d.users.subtitle : d.users.subtitleAdmin}
+        actions={
+          owner ? (
+            <AddUserDialog t={t} carriers={carriers} />
+          ) : (
+            <AddUserDialog t={t} roles={["STAFF"]} title={d.users.addStaff} />
+          )
+        }
       />
       <UserTable
         users={users}
         me={me}
         d={d}
         lang={lang}
-        carriers={carriers}
-        agencies={agencies}
+        carriers={owner ? carriers : undefined}
+        agencies={owner ? agencies : undefined}
+        showCompany={owner}
       />
     </PageBody>
   )

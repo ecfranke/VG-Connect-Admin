@@ -232,71 +232,79 @@ export const PlanContactSchema = z.object({
 })
 
 /** Payload the public website forwards to POST /api/v1/inquiries */
-export const PublicInquirySchema = z.object({
-  type: z.enum(["MOBILE", "INTERNET", "GENERAL"]),
-  planId: z.string().uuid().optional().nullable(),
-  name: clean(100).pipe(z.string().min(1)),
-  customerType: z.enum(["PERSONAL", "BUSINESS"]).default("PERSONAL"),
-  companyName: optional(120),
-  /** The public site's hidden anti-bot field was filled in */
-  suspectedBot: z.boolean().optional(),
-  /** Submitted from a staff link (see InquiryLink) */
-  linkToken: z
-    .string()
-    .regex(/^[A-Za-z0-9_-]{32}$/)
-    .optional()
-    .nullable(),
-  /** Link submissions: the customer ticked both boxes */
-  orderConfirmed: z.boolean().optional(),
-  termsAccepted: z.boolean().optional(),
-  phone,
-  email: z
-    .string()
-    .trim()
-    .max(254)
-    .optional()
-    .nullable()
-    .transform((s) => (s ? s.toLowerCase() : null))
-    .refine(
-      (s) => s === null || z.string().email().safeParse(s).success,
-      "Invalid email"
-    ),
-  postalCode: postal,
-  preferredContact: z.enum(["phone", "text", "email"]).default("phone"),
-  preferredLanguage: z.enum(["en", "zh"]).default("en"),
-  bestTime: optional(60),
-  message: optional(1000),
-  consent: z.literal(true),
-  // Plan inquiries (see PlanContactSchema / PostpaidSchema, checked in the API
-  // once it knows whether the plan is prepaid or postpaid). Loose here.
-  addressLine: z.string().max(200).optional().nullable(),
-  addressUnit: z.string().max(40).optional().nullable(),
-  city: z.string().max(100).optional().nullable(),
-  province: z.string().max(4).optional().nullable(),
-  birthDate: z.string().max(20).optional().nullable(),
-  idOption: z.string().max(10).optional().nullable(),
-  idType: z.string().max(30).optional().nullable(),
-  idNumber: z.string().max(40).optional().nullable(),
-  idExpiry: z.string().max(20).optional().nullable(),
-  cardNumber: z.string().max(40).optional().nullable(),
-  cardExpiry: z.string().max(10).optional().nullable(),
-  passportNumber: z.string().max(40).optional().nullable(),
-  passportExpiry: z.string().max(20).optional().nullable(),
-  nationality: z.string().max(80).optional().nullable(),
-  visaNumber: z.string().max(40).optional().nullable(),
-  visaExpiry: z.string().max(20).optional().nullable(),
-  idRegion: z.string().max(4).optional().nullable(),
-  lineOption: z.string().max(10).optional().nullable(),
-  simType: z.string().max(10).optional().nullable(),
-  iccid: z.string().max(30).optional().nullable(),
-  eid: z.string().max(40).optional().nullable(),
-  imei: z.string().max(20).optional().nullable(),
-  portNumber: z.string().max(30).optional().nullable(),
-  currentCarrier: z.string().max(80).optional().nullable(),
-  accountNumber: z.string().max(40).optional().nullable(),
-  /** Client IP as seen by the public site's server (we hash it, never store it) */
-  clientIp: z.string().max(64).optional().nullable(),
-  userAgent: z.string().max(300).optional().nullable(),
-})
+export const PublicInquirySchema = z
+  .object({
+    type: z.enum(["MOBILE", "INTERNET", "GENERAL"]),
+    planId: z.string().uuid().optional().nullable(),
+    /** Given and family name (the public site since v2) */
+    firstName: clean(50).optional(),
+    lastName: clean(50).optional(),
+    /** One combined name: older public-site versions send only this */
+    name: clean(100).optional(),
+    customerType: z.enum(["PERSONAL", "BUSINESS"]).default("PERSONAL"),
+    companyName: optional(120),
+    /** The public site's hidden anti-bot field was filled in */
+    suspectedBot: z.boolean().optional(),
+    /** Submitted from a staff link (see InquiryLink) */
+    linkToken: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{32}$/)
+      .optional()
+      .nullable(),
+    /** Link submissions: the customer ticked both boxes */
+    orderConfirmed: z.boolean().optional(),
+    termsAccepted: z.boolean().optional(),
+    phone,
+    email: z
+      .string()
+      .trim()
+      .max(254)
+      .optional()
+      .nullable()
+      .transform((s) => (s ? s.toLowerCase() : null))
+      .refine(
+        (s) => s === null || z.string().email().safeParse(s).success,
+        "Invalid email"
+      ),
+    postalCode: postal,
+    preferredContact: z.enum(["phone", "text", "email"]).default("phone"),
+    preferredLanguage: z.enum(["en", "zh"]).default("en"),
+    bestTime: optional(60),
+    message: optional(1000),
+    consent: z.literal(true),
+    // Plan inquiries (see PlanContactSchema / PostpaidSchema, checked in the API
+    // once it knows whether the plan is prepaid or postpaid). Loose here.
+    addressLine: z.string().max(200).optional().nullable(),
+    addressUnit: z.string().max(40).optional().nullable(),
+    city: z.string().max(100).optional().nullable(),
+    province: z.string().max(4).optional().nullable(),
+    birthDate: z.string().max(20).optional().nullable(),
+    idOption: z.string().max(10).optional().nullable(),
+    idType: z.string().max(30).optional().nullable(),
+    idNumber: z.string().max(40).optional().nullable(),
+    idExpiry: z.string().max(20).optional().nullable(),
+    cardNumber: z.string().max(40).optional().nullable(),
+    cardExpiry: z.string().max(10).optional().nullable(),
+    passportNumber: z.string().max(40).optional().nullable(),
+    passportExpiry: z.string().max(20).optional().nullable(),
+    nationality: z.string().max(80).optional().nullable(),
+    visaNumber: z.string().max(40).optional().nullable(),
+    visaExpiry: z.string().max(20).optional().nullable(),
+    idRegion: z.string().max(4).optional().nullable(),
+    lineOption: z.string().max(10).optional().nullable(),
+    simType: z.string().max(10).optional().nullable(),
+    iccid: z.string().max(30).optional().nullable(),
+    eid: z.string().max(40).optional().nullable(),
+    imei: z.string().max(20).optional().nullable(),
+    portNumber: z.string().max(30).optional().nullable(),
+    currentCarrier: z.string().max(80).optional().nullable(),
+    accountNumber: z.string().max(40).optional().nullable(),
+    /** Client IP as seen by the public site's server (we hash it, never store it) */
+    clientIp: z.string().max(64).optional().nullable(),
+    userAgent: z.string().max(300).optional().nullable(),
+  })
+  .refine((v) => (v.firstName && v.lastName) || v.name, {
+    path: ["firstName"],
+  })
 
 export type PublicInquiryInput = z.infer<typeof PublicInquirySchema>

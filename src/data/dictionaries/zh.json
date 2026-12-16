@@ -158,8 +158,8 @@
   },
   "role": {
     "OWNER": "超级管理员",
+    "ADMIN": "管理员",
     "STAFF": "员工",
-    "DISPATCHER": "管理公司员工",
     "AGENCY_ADMIN": "代理公司管理员",
     "AGENCY_MEMBER": "代理负责人",
     "PROCESSOR": "订单处理员"
@@ -254,7 +254,9 @@
     "subtitleProcessor": "分发给你负责品牌的订单。处理后请回单。",
     "agency": "代理公司",
     "direct": "直客",
-    "sourceEntry": "代填 · 由 {name} 录入"
+    "sourceEntry": "代填 · 由 {name} 录入",
+    "firstName": "名",
+    "lastName": "姓"
   },
   "carriers": {
     "title": "运营商",
@@ -438,7 +440,9 @@
     "deleteConfirm": "删除 {name} 的账号？",
     "deleteBody": "对方不能再登录，邮箱可以用来开新账号。他经手过的订单、备注和操作记录都会保留，显示为「姓名（已删除）」。这个操作不能撤销。",
     "lastOwner": "至少要保留一个启用的超级管理员。",
-    "deletedSuffix": "（已删除）"
+    "deletedSuffix": "（已删除）",
+    "subtitleAdmin": "我们公司的员工账号。管理员可以添加员工；修改、停用由超级管理员处理。",
+    "addStaff": "添加员工"
   },
   "audit": {
     "title": "操作记录",
@@ -525,7 +529,7 @@
     "requireSection": "必须开启的角色",
     "requireHint": "勾选的角色在下次登录时必须设置两步验证。其他角色仍可自行开启。",
     "requireOwner": "超级管理员",
-    "requireStaff": "员工和管理公司员工",
+    "requireStaff": "员工和管理员",
     "needsMethod": "请先打开两步验证总开关，并至少允许一种验证方式。",
     "ownerWarning": "如果要求超级管理员开启，而你的手机丢了，后台里没有人能帮你重置两步验证。",
     "status": "状态",
@@ -765,7 +769,9 @@
     "openForm": "打开表单开始填写",
     "errNoLinks": "你们公司暂时不能发顾客链接，请用「录入订单」。",
     "errNotReturned": "这个订单已经不是「已退回」状态。",
-    "errEmailRate": "这一小时发送的邮件太多了，请稍后再发，或先用二维码 / 复制链接。"
+    "errEmailRate": "这一小时发送的邮件太多了，请稍后再发，或先用二维码 / 复制链接。",
+    "firstName": "名",
+    "lastName": "姓"
   },
   "orders": {
     "flow": "办理进度",
@@ -801,7 +807,7 @@
     "hiddenNumbers": "号码和账户号未对你们公司开放。",
     "processor": "处理员",
     "noActions": "现在没有需要你操作的。",
-    "waiting": "等待管理公司员工审核并分发。",
+    "waiting": "等待审核分发。",
     "waitingProcessor": "已分发给运营商，等待处理员处理。",
     "processing": "运营商处理员正在办理。",
     "stale": "订单状态已经变了，请刷新页面。",
@@ -822,7 +828,7 @@
   },
   "agencies": {
     "title": "代理公司",
-    "subtitle": "我们的下属代理。他们收集的订单进入系统，由管理公司员工分发给运营商。",
+    "subtitle": "我们的下属代理。他们收集的订单进入系统，由我们审核后分发给运营商。",
     "add": "新建代理公司",
     "addHint": "同时会为这家公司开第一个代理公司管理员账号，之后由他给公司里的人开账号。",
     "name": "公司名称",

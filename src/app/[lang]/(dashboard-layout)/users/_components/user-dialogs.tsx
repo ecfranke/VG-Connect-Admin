@@ -134,7 +134,7 @@ function BrandPicker({
  */
 export function AddUserDialog({
   t,
-  roles = ["STAFF", "DISPATCHER", "PROCESSOR", "OWNER"],
+  roles = ["STAFF", "ADMIN", "PROCESSOR", "OWNER"],
   agencyId,
   carriers = [],
   title,
@@ -596,7 +596,7 @@ function RoleDialog({
   const roles: Role[] = [
     "OWNER",
     "STAFF",
-    "DISPATCHER",
+    "ADMIN",
     "PROCESSOR",
     "AGENCY_ADMIN",
     "AGENCY_MEMBER",

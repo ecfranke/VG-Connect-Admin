@@ -31,7 +31,8 @@ export default async function AgencyPage(props: {
   const me = await guard(CAN.editAgencyPermissions)
   if (!me) return <Forbidden locale={lang} />
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
-  const owner = can(me.role, "createAgencies")
+  // Rename / disable / add accounts: super admin only
+  const owner = can(me.role, "manageAgencies")
 
   const [agency, carriers] = await Promise.all([
     db.agency.findUnique({

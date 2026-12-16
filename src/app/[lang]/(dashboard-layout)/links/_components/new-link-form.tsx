@@ -28,7 +28,8 @@ type Values = {
   type: "MOBILE" | "INTERNET"
   planId: string
   locale: "zh" | "en"
-  name: string
+  firstName: string
+  lastName: string
   phone: string
   email: string
   note: string
@@ -61,7 +62,8 @@ export function NewLinkForm({
       type: "MOBILE",
       planId: "",
       locale: lang === "en" ? "en" : "zh",
-      name: "",
+      firstName: "",
+      lastName: "",
       phone: "",
       email: "",
       note: "",
@@ -157,7 +159,15 @@ export function NewLinkForm({
               <CardDescription>{t.sectionCustomerHint}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4">
-              <TextField control={c} name="name" label={t.name} />
+              {/* Chinese: 姓 then 名; English: First then Last */}
+              <div className="grid gap-4 sm:grid-cols-2">
+                {(lang === "zh"
+                  ? (["lastName", "firstName"] as const)
+                  : (["firstName", "lastName"] as const)
+                ).map((k) => (
+                  <TextField key={k} control={c} name={k} label={t[k]} />
+                ))}
+              </div>
               <TextField
                 control={c}
                 name="phone"

@@ -7,6 +7,7 @@ import {
   linkStatus,
   orderInfo,
 } from "@/lib/links"
+import { splitName } from "@/lib/person-name"
 import { db } from "@/lib/prisma"
 
 export const dynamic = "force-dynamic"
@@ -63,7 +64,16 @@ export async function GET(
     type: link.type,
     planId: link.planId,
     locale: link.locale,
-    prefill: { name: link.name, phone: link.phone, email: link.email },
+    prefill: {
+      // Links made before names were split only have `name`
+      ...(link.firstName || link.lastName
+        ? { firstName: link.firstName, lastName: link.lastName }
+        : link.name
+          ? splitName(link.name)
+          : { firstName: null, lastName: null }),
+      phone: link.phone,
+      email: link.email,
+    },
     order,
     terms: linkTerms(locale === "zh" ? "zh" : "en", settings),
     expiresAt: link.expiresAt.toISOString(),

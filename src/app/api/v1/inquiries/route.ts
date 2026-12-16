@@ -21,6 +21,7 @@ import { hashIp, json, rejectUnlessInternal } from "@/lib/internal-api"
 import { checkLicenceDob } from "@/lib/licence"
 import { linkTerms } from "@/lib/link-terms"
 import { SUBMIT_GRACE_MS, hashToken, linkStatus, orderInfo } from "@/lib/links"
+import { fullName, splitName } from "@/lib/person-name"
 import { db } from "@/lib/prisma"
 import {
   hasDataKey,
@@ -273,6 +274,16 @@ export async function POST(req: Request) {
       }
     : {}
 
+  // Given + family name; an older public site sends one combined name
+  const split =
+    input.firstName && input.lastName
+      ? { firstName: input.firstName, lastName: input.lastName }
+      : splitName(input.name ?? "")
+  const names = {
+    ...split,
+    name: fullName(split.firstName, split.lastName),
+  }
+
   // Retry on the (very unlikely) reference collision
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
@@ -282,7 +293,7 @@ export async function POST(req: Request) {
         planId: input.planId ?? null,
         planTitle,
         carrierName,
-        name: input.name,
+        ...names,
         customerType: input.customerType,
         companyName: business ? input.companyName : null,
         phone: input.phone,

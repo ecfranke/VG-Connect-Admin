@@ -6,19 +6,19 @@ import { db } from "@/lib/prisma"
 /**
  * Who may do what. One place, so pages, actions and the navigation agree.
  *
- * 超级管理员 OWNER · 员工 STAFF · 管理公司员工 DISPATCHER ·
+ * 超级管理员 OWNER · 管理员 ADMIN · 员工 STAFF ·
  * 代理公司管理员 AGENCY_ADMIN · 代理负责人 AGENCY_MEMBER · 订单处理员 PROCESSOR
  */
 export const ROLES: Role[] = [
   "OWNER",
   "STAFF",
-  "DISPATCHER",
+  "ADMIN",
   "AGENCY_ADMIN",
   "AGENCY_MEMBER",
   "PROCESSOR",
 ]
 
-export const INTERNAL: Role[] = ["OWNER", "STAFF", "DISPATCHER"]
+export const INTERNAL: Role[] = ["OWNER", "ADMIN", "STAFF"]
 export const AGENCY: Role[] = ["AGENCY_ADMIN", "AGENCY_MEMBER"]
 
 export const CAN = {
@@ -27,22 +27,26 @@ export const CAN = {
   /** Create customer links / enter orders */
   placeOrders: ["OWNER", "STAFF", "AGENCY_ADMIN", "AGENCY_MEMBER"],
   /** Review and send to a carrier; recall; handle returned orders */
-  dispatch: ["OWNER", "DISPATCHER"],
+  dispatch: ["OWNER", "ADMIN", "STAFF"],
   /** Start, record the result, return for corrections */
   process: ["OWNER", "PROCESSOR"],
   /** Cancel / mark spam / reopen, assign, internal notes */
-  manageOrders: ["OWNER", "STAFF", "DISPATCHER"],
+  manageOrders: ["OWNER", "STAFF", "ADMIN"],
   /** ID, card and account numbers (each look is logged) */
-  revealSensitive: ["OWNER", "STAFF", "DISPATCHER", "PROCESSOR"],
+  revealSensitive: ["OWNER", "STAFF", "ADMIN", "PROCESSOR"],
   deleteOrders: ["OWNER"],
-  editCatalog: ["OWNER", "STAFF"],
-  /** Create / disable agencies and their first admin */
-  createAgencies: ["OWNER"],
+  editCatalog: ["OWNER", "ADMIN", "STAFF"],
+  /** Create an agency together with its first agency admin */
+  createAgencies: ["OWNER", "ADMIN"],
+  /** Rename / disable an agency, add accounts to it */
+  manageAgencies: ["OWNER"],
   /** Carriers it may sell, links, result numbers, our mailbox */
-  editAgencyPermissions: ["OWNER", "STAFF"],
+  editAgencyPermissions: ["OWNER", "ADMIN", "STAFF"],
   /** Own company's members and mailbox */
   manageOwnAgency: ["AGENCY_ADMIN"],
   manageUsers: ["OWNER"],
+  /** Add 员工 accounts (admins: staff only; super admins: anyone) */
+  addStaff: ["OWNER", "ADMIN"],
   siteSettings: ["OWNER"],
   auditLog: ["OWNER"],
 } satisfies Record<string, Role[]>

@@ -34,7 +34,7 @@ export function roleRequires2fa(s: SecuritySetting, role: Role) {
     case "OWNER":
       return s.requireOwner
     case "STAFF":
-    case "DISPATCHER":
+    case "ADMIN":
       return s.requireStaff
     case "AGENCY_ADMIN":
     case "AGENCY_MEMBER":

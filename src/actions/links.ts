@@ -19,6 +19,7 @@ import {
   orderLine,
 } from "@/lib/links"
 import { linkEmail, mailerFor, storeFooter } from "@/lib/mailer"
+import { fullName } from "@/lib/person-name"
 import { db } from "@/lib/prisma"
 import { hasDataKey, sealSecret } from "@/lib/sensitive"
 
@@ -45,7 +46,8 @@ const CreateSchema = z.object({
   type: z.enum(["MOBILE", "INTERNET"]),
   planId: z.string().uuid(),
   locale: z.enum(["zh", "en"]),
-  name: optional(100),
+  firstName: optional(50),
+  lastName: optional(50),
   phone: optional(30),
   email: z
     .string()
@@ -113,6 +115,11 @@ export async function createLink(
   const link = await db.inquiryLink.create({
     data: {
       ...v,
+      // Combined, for lists and the email greeting
+      name:
+        v.firstName || v.lastName
+          ? fullName(v.firstName ?? "", v.lastName ?? "")
+          : null,
       replacesId: replacesId ?? null,
       agencyId: user.agencyId,
       tokenHash: hashToken(token),
@@ -217,7 +224,8 @@ export async function emailLink(input: unknown): Promise<Result> {
   const mail = linkEmail({
     locale,
     store: await storeFooter(locale),
-    name: l.name,
+    // English: "Hi Mary"; Chinese: the full name
+    name: locale === "en" ? (l.firstName ?? l.name) : l.name,
     planLine: orderLine(order, l.locale),
     url,
     expiresAt: l.expiresAt,

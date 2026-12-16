@@ -24,7 +24,9 @@ async function target(me: Actor, id: string) {
 }
 
 export async function createUser(input: unknown): Promise<ActionResult> {
-  const me = await authenticateUser(["OWNER", "AGENCY_ADMIN"]).catch(() => null)
+  const me = await authenticateUser(["OWNER", "ADMIN", "AGENCY_ADMIN"]).catch(
+    () => null
+  )
   if (!me) return { ok: false, error: "forbidden" }
   const parsed = UserCreateSchema.safeParse(input)
   if (!parsed.success) {
@@ -37,7 +39,10 @@ export async function createUser(input: unknown): Promise<ActionResult> {
   const { password, carrierIds, agencyId, ...data } = parsed.data
   let role = data.role
   let agency: string | null = null
-  if (me.role === "AGENCY_ADMIN") {
+  if (me.role === "ADMIN") {
+    // Admins only add 员工 accounts for our own company
+    role = "STAFF"
+  } else if (me.role === "AGENCY_ADMIN") {
     // Agency admins only add reps to their own company
     role = "AGENCY_MEMBER"
     agency = me.agencyId
@@ -188,7 +193,7 @@ const RoleSchema = z.object({
   role: z.enum([
     "OWNER",
     "STAFF",
-    "DISPATCHER",
+    "ADMIN",
     "AGENCY_ADMIN",
     "AGENCY_MEMBER",
     "PROCESSOR",

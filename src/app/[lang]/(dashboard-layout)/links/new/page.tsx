@@ -103,7 +103,8 @@ export default async function NewLinkPage(props: {
             ? {
                 type: returned.type === "INTERNET" ? "INTERNET" : "MOBILE",
                 planId: returned.planId ?? "",
-                name: returned.name,
+                firstName: returned.firstName,
+                lastName: returned.lastName,
                 phone: returned.phone,
                 email: returned.email ?? "",
               }

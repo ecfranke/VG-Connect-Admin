@@ -14,7 +14,7 @@ generator client {
 enum Role {
   OWNER
   STAFF
-  DISPATCHER
+  ADMIN
   AGENCY_ADMIN
   AGENCY_MEMBER
   PROCESSOR
@@ -372,6 +372,10 @@ model Inquiry {
   planTitle         String?
   carrierName       String?
   name              String
+  /// Given name and family name, as on the customer's ID. `name` above is
+  /// the two combined for display (李明 / Mary Lee).
+  firstName         String        @default("")
+  lastName          String        @default("")
   /// "PERSONAL" | "BUSINESS"
   customerType      String        @default("PERSONAL")
   companyName       String?
@@ -473,6 +477,8 @@ model InquiryLink {
   locale      String      @default("zh")
   /// Optional pre-filled customer details
   name        String?
+  firstName   String?
+  lastName    String?
   phone       String?
   email       String?
   /// Extra order info from staff (one-time fees, accessories, start date …)
