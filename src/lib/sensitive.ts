@@ -183,3 +183,15 @@ export async function purgeExpiredIdData() {
   }
   return count
 }
+
+/**
+ * Small secrets that aren't customer ID data (a link token, the SMTP app
+ * password). `purpose` keeps one kind of ciphertext from being accepted as
+ * another.
+ */
+export function sealSecret(text: string, purpose: string) {
+  return seal(text, Buffer.from(`vg-connect/${purpose}/v1`))
+}
+export function openSecret(sealed: string, purpose: string) {
+  return open(sealed, Buffer.from(`vg-connect/${purpose}/v1`))
+}

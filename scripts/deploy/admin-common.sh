@@ -349,3 +349,20 @@ ensure_data_key() {
   ok "已生成 DATA_ENCRYPTION_KEY（用于加密客户证件号和信用卡号）"
   warn "请把 $SHARED/.env 里的 DATA_ENCRYPTION_KEY 另外保存一份：丢失或更改后，已保存的证件号将无法读取。"
 }
+
+# Customer links need the website's public address (https://…), not the
+# internal one in PUBLIC_SITE_URL. If it's missing, copy SITE_URL from the
+# website's settings on this server.
+ensure_customer_site_url() {
+  local current web_env="$BASE_DIR/web/shared/.env" url=""
+  current=$(env_get CUSTOMER_SITE_URL "$SHARED/.env")
+  [[ -n $current ]] && return
+  [[ -f $web_env ]] && url=$(env_get SITE_URL "$web_env")
+  if [[ $url == https://* ]]; then
+    env_set CUSTOMER_SITE_URL "$url" "$SHARED/.env"
+    ok "已设置 CUSTOMER_SITE_URL=$url（顾客打开填写链接用的网址）"
+  else
+    warn "没有设置 CUSTOMER_SITE_URL：员工发给顾客的填写链接需要网站的公网地址。"
+    warn "请在 $SHARED/.env 加一行 CUSTOMER_SITE_URL=https://你的网站域名 ，然后重启后台。"
+  fi
+}

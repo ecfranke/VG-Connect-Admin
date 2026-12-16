@@ -81,6 +81,7 @@ model User {
   inquiryNotes InquiryNote[]
   auditLogs    AuditLog[]
   passkeys     Passkey[]
+  inquiryLinks InquiryLink[]
 }
 
 /// WebAuthn passkey used as a second factor
@@ -343,14 +344,56 @@ model Inquiry {
   ipHash            String?
   userAgent         String?
   consent           Boolean       @default(false)
+  /// "WEB" (the public site) or "LINK" (a link a staff member sent)
+  source            String        @default("WEB")
+  /// Link inquiries: what the customer confirmed (plan, price, staff note)
+  orderInfo         Json?
+  /// Link inquiries: the full terms text the customer agreed to, and when
+  termsText         String?
+  termsAcceptedAt   DateTime?
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
   notes InquiryNote[]
+  link  InquiryLink?
 
   @@index([status, createdAt])
   @@index([ipHash, createdAt])
   @@index([closedAt])
+}
+
+/// A one-time link a staff member sends so a customer can fill in their
+/// details for a plan the staff member picked. Valid for 2 hours.
+model InquiryLink {
+  id          String      @id @default(uuid())
+  /// SHA-256 of the token in the URL (what we look up by)
+  tokenHash   String      @unique
+  /// The token itself, AES-256-GCM encrypted, so staff can copy it again
+  tokenEnc    String
+  type        InquiryType
+  planId      String
+  /// Language the customer sees: "zh" | "en"
+  locale      String      @default("zh")
+  /// Optional pre-filled customer details
+  name        String?
+  phone       String?
+  email       String?
+  /// Extra order info from staff (one-time fees, accessories, start date …)
+  note        String?
+  createdById String?
+  createdBy   User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime    @default(now())
+  expiresAt   DateTime
+  /// First time the customer opened it
+  openedAt    DateTime?
+  usedAt      DateTime?
+  revokedAt   DateTime?
+  emailedTo   String?
+  emailedAt   DateTime?
+  inquiryId   String?     @unique
+  inquiry     Inquiry?    @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
 }
 
 model InquiryNote {
@@ -375,6 +418,21 @@ model SiteSetting {
   /// Shown in the footer: "Authorized dealer for …"
   disclaimerEn String?
   disclaimerZh String?
+  /// Terms a customer must accept on a staff link (empty = built-in default)
+  linkTermsEn  String?
+  linkTermsZh  String?
+  /// Outgoing email: "GMAIL" | "M365" | "CUSTOM" (null = email off)
+  smtpProvider String?
+  smtpHost     String?
+  smtpPort     Int?
+  /// true = TLS from the start (465); false = STARTTLS (587)
+  smtpSecure   Boolean  @default(false)
+  smtpUser     String?
+  /// App password, AES-256-GCM with DATA_ENCRYPTION_KEY
+  smtpPassEnc  String?
+  smtpFromName String?
+  /// Sender address; empty = the SMTP user name
+  smtpFrom     String?
   updatedAt    DateTime @updatedAt
 }
 

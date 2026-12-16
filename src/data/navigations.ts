@@ -6,6 +6,7 @@ export const navigationsData: NavigationType[] = [
     items: [
       { title: "Dashboard", href: "/", iconName: "LayoutDashboard" },
       { title: "Inquiries", href: "/inquiries", iconName: "Inbox" },
+      { title: "Customer Links", href: "/links", iconName: "Link" },
     ],
   },
   {

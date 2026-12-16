@@ -19,6 +19,8 @@ import {
 
 import { hashIp, json, rejectUnlessInternal } from "@/lib/internal-api"
 import { checkLicenceDob } from "@/lib/licence"
+import { linkTerms } from "@/lib/link-terms"
+import { SUBMIT_GRACE_MS, hashToken, linkStatus, orderInfo } from "@/lib/links"
 import { db } from "@/lib/prisma"
 import {
   hasDataKey,
@@ -45,6 +47,8 @@ function makeReference() {
 const SPAM_NOTE =
   "系统：表单里隐藏的防机器人栏被填写了，所以自动标为「垃圾信息」。如果这是真实客户，把状态改回「新询单」即可。\n" +
   "System: the form's hidden anti-bot field was filled in, so this was filed as spam. If it is a real customer, set the status back to New."
+
+class LinkGone extends Error {}
 
 export async function POST(req: Request) {
   const rejected = rejectUnlessInternal(req)
@@ -74,14 +78,41 @@ export async function POST(req: Request) {
   const ipHash = hashIp(input.clientIp)
   const hourAgo = new Date(Date.now() - 60 * 60 * 1000)
 
-  // Second layer of rate limiting (the public site has its own first layer)
+  // From a staff link: the link must still be usable and match the plan, and
+  // the customer must have confirmed the order and accepted the terms.
+  const link = input.linkToken
+    ? await db.inquiryLink.findUnique({
+        where: { tokenHash: hashToken(input.linkToken) },
+      })
+    : null
+  if (input.linkToken) {
+    const now = Date.now()
+    const usable =
+      link &&
+      (linkStatus(link) === "ACTIVE" ||
+        (linkStatus(link) === "EXPIRED" &&
+          link.openedAt &&
+          now < link.expiresAt.getTime() + SUBMIT_GRACE_MS))
+    if (!link || !usable) return json({ error: "link_inactive" }, 410)
+    if (link.type !== input.type || link.planId !== input.planId)
+      return json({ error: "link_mismatch" }, 422)
+    const missing = [
+      ...(input.orderConfirmed ? [] : ["orderConfirmed"]),
+      ...(input.termsAccepted ? [] : ["termsAccepted"]),
+    ]
+    if (missing.length)
+      return json({ error: "validation", fields: missing }, 422)
+  }
+
+  // Second layer of rate limiting (the public site has its own first layer).
+  // A valid staff link skips it: the link itself is the permission.
   const [ipCount, globalCount] = await Promise.all([
     ipHash
       ? db.inquiry.count({ where: { ipHash, createdAt: { gte: hourAgo } } })
       : Promise.resolve(0),
     db.inquiry.count({ where: { createdAt: { gte: hourAgo } } }),
   ])
-  if (ipCount >= PER_IP_PER_HOUR || globalCount >= GLOBAL_PER_HOUR) {
+  if (!link && (ipCount >= PER_IP_PER_HOUR || globalCount >= GLOBAL_PER_HOUR)) {
     return json({ error: "rate_limited" }, 429)
   }
 
@@ -219,73 +250,113 @@ export async function POST(req: Request) {
   const account = line?.accountNumber ?? null
   await purgeExpiredIdData()
 
+  // What the customer confirmed and the terms they accepted, as they were,
+  // in the language the page showed them
+  const shownIn = input.preferredLanguage === "zh" ? "zh" : "en"
+  const linkData = link
+    ? {
+        source: "LINK",
+        orderInfo:
+          (await orderInfo(link.type, link.planId, shownIn, link.note)) ??
+          undefined,
+        termsText: linkTerms(
+          shownIn,
+          await db.siteSetting.findUnique({
+            where: { id: "site" },
+            select: { linkTermsZh: true, linkTermsEn: true },
+          })
+        ),
+        termsAcceptedAt: new Date(),
+      }
+    : {}
+
   // Retry on the (very unlikely) reference collision
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
-      const inquiry = await db.inquiry.create({
-        data: {
-          reference: makeReference(),
-          type: input.type,
-          planId: input.planId ?? null,
-          planTitle,
-          carrierName,
-          name: input.name,
-          customerType: input.customerType,
-          companyName: business ? input.companyName : null,
-          phone: input.phone,
-          email: input.email,
-          postalCode: input.postalCode,
-          planBilling: billing,
-          ...(contact
-            ? {
-                email: contact.email,
-                addressLine: contact.addressLine,
-                addressUnit: contact.addressUnit,
-                city: contact.city,
-                province: contact.province,
-              }
-            : {}),
-          birthDate,
-          idOption: idData?.option ?? null,
-          idMasked: masked ?? undefined,
-          idDataEnc: sealed,
-          lineOption: line?.lineOption ?? null,
-          simType: line?.simType ?? null,
-          iccid: line?.iccid ?? null,
-          eid: line?.eid ?? null,
-          imei: line?.imei ?? null,
-          portNumber: line?.portNumber ?? null,
-          currentCarrier: line?.currentCarrier ?? null,
-          portAccountEnc: account ? sealAccount(account) : null,
-          portAccountLast4: account ? account.slice(-4) : null,
-          preferredContact: input.preferredContact,
-          preferredLanguage: input.preferredLanguage,
-          bestTime: input.bestTime,
-          message: input.message,
-          consent: input.consent,
-          ipHash,
-          userAgent: input.userAgent ?? null,
-          // Hidden anti-bot field filled in: keep it, but file it as spam so a
-          // real customer (e.g. browser autofill) can still be found and restored
-          ...(input.suspectedBot
-            ? {
-                status: "SPAM" as const,
-                closedAt: new Date(),
-                notes: { create: { body: SPAM_NOTE } },
-              }
-            : {}),
-        },
-        select: { reference: true },
-      })
+      const data = {
+        reference: makeReference(),
+        type: input.type,
+        planId: input.planId ?? null,
+        planTitle,
+        carrierName,
+        name: input.name,
+        customerType: input.customerType,
+        companyName: business ? input.companyName : null,
+        phone: input.phone,
+        email: input.email,
+        postalCode: input.postalCode,
+        planBilling: billing,
+        ...(contact
+          ? {
+              email: contact.email,
+              addressLine: contact.addressLine,
+              addressUnit: contact.addressUnit,
+              city: contact.city,
+              province: contact.province,
+            }
+          : {}),
+        birthDate,
+        idOption: idData?.option ?? null,
+        idMasked: masked ?? undefined,
+        idDataEnc: sealed,
+        lineOption: line?.lineOption ?? null,
+        simType: line?.simType ?? null,
+        iccid: line?.iccid ?? null,
+        eid: line?.eid ?? null,
+        imei: line?.imei ?? null,
+        portNumber: line?.portNumber ?? null,
+        currentCarrier: line?.currentCarrier ?? null,
+        portAccountEnc: account ? sealAccount(account) : null,
+        portAccountLast4: account ? account.slice(-4) : null,
+        preferredContact: input.preferredContact,
+        preferredLanguage: input.preferredLanguage,
+        bestTime: input.bestTime,
+        message: input.message,
+        consent: input.consent,
+        ipHash,
+        userAgent: input.userAgent ?? null,
+        // Hidden anti-bot field filled in: keep it, but file it as spam so a
+        // real customer (e.g. browser autofill) can still be found and restored
+        ...(input.suspectedBot
+          ? {
+              status: "SPAM" as const,
+              closedAt: new Date(),
+              notes: { create: { body: SPAM_NOTE } },
+            }
+          : {}),
+        ...linkData,
+      }
+      const inquiry = link
+        ? // One use only: mark the link used in the same transaction, and only
+          // if nobody beat us to it
+          await db.$transaction(async (tx) => {
+            const claimed = await tx.inquiryLink.updateMany({
+              where: { id: link.id, usedAt: null, revokedAt: null },
+              data: { usedAt: new Date() },
+            })
+            if (claimed.count !== 1) throw new LinkGone()
+            const created = await tx.inquiry.create({
+              data,
+              select: { id: true, reference: true },
+            })
+            await tx.inquiryLink.update({
+              where: { id: link.id },
+              data: { inquiryId: created.id },
+            })
+            return created
+          })
+        : await db.inquiry.create({ data, select: { reference: true } })
       await db.auditLog.create({
         data: {
           action: "inquiry_received",
           entity: "Inquiry",
           entityId: inquiry.reference,
+          ...(link ? { detail: { link: link.id } } : {}),
         },
       })
       return json({ reference: inquiry.reference }, 201)
     } catch (e: unknown) {
+      if (e instanceof LinkGone) return json({ error: "link_inactive" }, 410)
       if ((e as { code?: string })?.code !== "P2002") throw e
     }
   }

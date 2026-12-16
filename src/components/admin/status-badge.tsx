@@ -19,6 +19,10 @@ const tone: Record<string, string> = {
   ACTIVE:
     "bg-green-50 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-900",
   INACTIVE: "bg-muted text-muted-foreground border-border",
+  // Customer links (ACTIVE above)
+  USED: "bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-900",
+  EXPIRED: "bg-muted text-muted-foreground border-border",
+  REVOKED: "bg-muted text-muted-foreground border-border line-through",
 }
 
 export function StatusBadge({

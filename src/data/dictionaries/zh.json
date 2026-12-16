@@ -32,7 +32,8 @@
     },
     "security": "安全",
     "account": "我的账号",
-    "toggleSidebar": "显示或隐藏侧栏"
+    "toggleSidebar": "显示或隐藏侧栏",
+    "customerLinks": "填写链接"
   },
   "label": {
     "soon": "即将推出",
@@ -234,7 +235,14 @@
       "body": "询单、备注和证件资料会从数据库里彻底删除，无法恢复。操作记录里会保留一条删除记录。",
       "cancel": "取消",
       "deleted": "已删除 {n} 张询单"
-    }
+    },
+    "source": "来源",
+    "sourceWeb": "官网",
+    "sourceLink": "员工链接 · 由 {name} 发送",
+    "viewLink": "查看链接",
+    "confirmTitle": "订单确认与条款",
+    "confirmedAt": "顾客于 {time} 确认了订单信息并同意条款。",
+    "termsAgreed": "顾客同意的条款全文"
   },
   "carriers": {
     "title": "运营商",
@@ -425,7 +433,9 @@
       "inquiry_received": "网站收到新询单",
       "view_sensitive": "查看完整证件号",
       "delete_sensitive": "删除证件号",
-      "purge_sensitive": "自动删除过期证件号"
+      "purge_sensitive": "自动删除过期证件号",
+      "revoke": "作废",
+      "email": "发送邮件"
     },
     "entities": {
       "User": "账号",
@@ -436,7 +446,8 @@
       "Store": "门店",
       "SiteSetting": "网站设置",
       "SecuritySetting": "安全设置",
-      "Inquiry": "询单"
+      "Inquiry": "询单",
+      "InquiryLink": "填写链接"
     },
     "purged": "{n} 条询单"
   },
@@ -558,5 +569,109 @@
     "currentCarrier": "当前运营商",
     "account": "账户号",
     "accountDeleted": "已删除"
+  },
+  "linkSettings": {
+    "termsTitle": "填写链接 · 条款",
+    "termsSubtitle": "顾客用店员发的链接填写资料时，必须勾选同意这些条款才能提交。每张询单都会保存顾客当时同意的全文。",
+    "termsZh": "条款（中文）",
+    "termsEn": "条款（英文）",
+    "termsHint": "留空就用默认条款（灰色文字）。默认条款只是草稿，不是法律意见，建议请专业人士审阅。",
+    "termsFillDefault": "把默认条款填进来再修改",
+    "emailTitle": "邮件发送",
+    "emailSubtitle": "店员可以把填写链接直接发到顾客邮箱。不设置的话，二维码和复制链接照样能用。",
+    "provider": "邮箱服务",
+    "providers": {
+      "OFF": "不发邮件",
+      "GMAIL": "Gmail / Google Workspace",
+      "M365": "Microsoft 365 / Outlook",
+      "CUSTOM": "其他（自定义 SMTP）"
+    },
+    "gmailHint": "需要先在 Google 账号里开启两步验证，再到 myaccount.google.com/apppasswords 生成「应用专用密码」，填在下面的密码栏（不是你的登录密码）。",
+    "m365Hint": "管理员需要在 Microsoft 365 后台为这个邮箱开启「经过身份验证的 SMTP」。开了多重验证的账号要用应用密码。",
+    "host": "SMTP 服务器",
+    "port": "端口",
+    "secure": "一开始就用 TLS（端口 465）",
+    "secureHint": "关闭时使用 STARTTLS（通常是端口 587）。",
+    "user": "邮箱账号",
+    "password": "密码 / 应用专用密码",
+    "passwordKept": "已保存，留空不修改",
+    "passwordHint": "加密保存，保存后不会再显示。",
+    "fromName": "发件人名称",
+    "fromAddress": "发件地址",
+    "fromAddressHint": "留空就用邮箱账号。Gmail 只能用账号本身或已验证的别名。",
+    "sendTest": "发一封测试邮件给我",
+    "saveFirst": "先保存再测试",
+    "testSent": "测试邮件已发到 {to}",
+    "errAuth": "登录邮箱失败：请检查账号和应用专用密码。",
+    "errNotConfigured": "邮件还没设置好。",
+    "errSend": "发送失败，请检查服务器和端口设置。",
+    "errKey": "服务器还没有 DATA_ENCRYPTION_KEY，无法加密保存密码。请先运行一次 update.sh。"
+  },
+  "links": {
+    "title": "填写链接",
+    "subtitle": "选好套餐，生成一次性链接发给顾客填写资料。链接 2 小时内有效，提交一次后失效。",
+    "new": "新建链接",
+    "newSubtitle": "顾客打开链接会看到这个套餐的订单信息，确认并同意条款后填写资料。",
+    "empty": "还没有链接。点「新建链接」开始。",
+    "plan": "套餐",
+    "customer": "顾客",
+    "sentBy": "发送人",
+    "created": "创建时间",
+    "expires": "失效时间",
+    "statusLabel": "状态",
+    "status": {
+      "ACTIVE": "有效",
+      "USED": "已提交",
+      "EXPIRED": "已过期",
+      "REVOKED": "已作废"
+    },
+    "sectionPlan": "套餐与订单信息",
+    "type": "类型",
+    "types": {
+      "MOBILE": "手机套餐",
+      "INTERNET": "家庭网络"
+    },
+    "choosePlan": "选择套餐",
+    "note": "补充订单信息（选填）",
+    "noteHint": "会显示在顾客看到的订单信息里，例如一次性费用、赠送的配件、开通日期。",
+    "locale": "顾客看到的语言",
+    "sectionCustomer": "顾客资料（选填）",
+    "sectionCustomerHint": "填了会预先填进顾客的表单，顾客可以修改。",
+    "name": "姓名",
+    "phone": "电话",
+    "email": "邮箱",
+    "emailHint": "要发邮件的话填这里，下一步也可以再填。",
+    "create": "生成链接",
+    "errPlan": "请选择套餐。",
+    "errKey": "服务器还没有 DATA_ENCRYPTION_KEY，请先运行一次 update.sh。",
+    "errSiteUrl": "后台没有设置 CUSTOMER_SITE_URL（网站的公网地址），无法生成链接。请运行一次 update.sh 或在 .env 里填上。",
+    "shareTitle": "发给顾客",
+    "timeLeft": "还剩 {h} 小时 {m} 分钟失效",
+    "linkLabel": "链接",
+    "copy": "复制",
+    "copied": "已复制",
+    "copyFailed": "复制失败，请手动选中链接复制。",
+    "qrLabel": "填写链接的二维码",
+    "qrHint": "让顾客用手机相机扫码打开。",
+    "emailTo": "发到邮箱",
+    "sendEmail": "发送",
+    "emailSent": "已发送到 {to}",
+    "errEmail": "请输入正确的邮箱。",
+    "errEmailAuth": "邮箱登录失败，请店主检查「网站设置 → 邮件发送」。",
+    "errEmailSend": "发送失败，请稍后再试或改用二维码 / 复制链接。",
+    "emailOff": "还没有设置邮件发送（店主可在「网站设置」里设置），可以先用二维码或复制链接。",
+    "revoke": "作废链接",
+    "revokeTitle": "作废这个链接？",
+    "revokeBody": "作废后顾客打开会看到「链接已失效」，不能再提交。",
+    "cancel": "取消",
+    "usedNote": "顾客已经用这个链接提交了资料。",
+    "revokedNote": "这个链接已作废。",
+    "expiredNote": "这个链接已过期。需要的话请新建一个。",
+    "openInquiry": "打开询单",
+    "orderTitle": "订单信息",
+    "perMonth": "/月",
+    "emailed": "已发邮件",
+    "opened": "顾客打开时间",
+    "forMonths": "前 {n} 个月，之后 {price}/月"
   }
 }

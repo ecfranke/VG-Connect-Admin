@@ -240,6 +240,15 @@ export const PublicInquirySchema = z.object({
   companyName: optional(120),
   /** The public site's hidden anti-bot field was filled in */
   suspectedBot: z.boolean().optional(),
+  /** Submitted from a staff link (see InquiryLink) */
+  linkToken: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{32}$/)
+    .optional()
+    .nullable(),
+  /** Link submissions: the customer ticked both boxes */
+  orderConfirmed: z.boolean().optional(),
+  termsAccepted: z.boolean().optional(),
   phone,
   email: z
     .string()

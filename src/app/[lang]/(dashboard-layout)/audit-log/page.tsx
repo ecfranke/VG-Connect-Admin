@@ -36,7 +36,7 @@ const ENTITY_ALIASES: Record<string, string> = {
 
 /** The "Type" filter: each choice covers one or more entities */
 const GROUPS = {
-  inquiries: ["Inquiry"],
+  inquiries: ["Inquiry", "InquiryLink"],
   plans: ["MobilePlan", "InternetPlan", "mobile", "internet"],
   deals: ["Promotion", "promotion"],
   carriers: ["Carrier"],

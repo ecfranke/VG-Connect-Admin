@@ -1,7 +1,8 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ChevronLeft, Mail, Phone } from "lucide-react"
+import { ChevronLeft, CircleCheck, Mail, Phone } from "lucide-react"
 
+import type { OrderInfo } from "@/lib/links"
 import type { IdMasked } from "@/lib/sensitive"
 import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
@@ -44,6 +45,9 @@ export default async function InquiryPage(props: {
           orderBy: { createdAt: "desc" },
           include: { author: { select: { name: true } } },
         },
+        link: {
+          select: { id: true, createdBy: { select: { name: true } } },
+        },
       },
     }),
     db.user.findMany({
@@ -54,8 +58,42 @@ export default async function InquiryPage(props: {
   ])
   if (!q) notFound()
 
+  const order = q.orderInfo as OrderInfo | null
+  const stamp = new Intl.DateTimeFormat(lang === "zh" ? "zh-CN" : "en-CA", {
+    timeZone: "America/Toronto",
+    dateStyle: "medium",
+    timeStyle: "short",
+  })
+  const cad = (n: number) =>
+    new Intl.NumberFormat(lang === "zh" ? "zh-CN" : "en-CA", {
+      style: "currency",
+      currency: "CAD",
+      currencyDisplay: "narrowSymbol",
+    }).format(n)
+
   const rows: [string, React.ReactNode][] = [
     [d.inquiries.type, d.inquiryType[q.type]],
+    [
+      d.inquiries.source,
+      q.source === "LINK" ? (
+        <span>
+          {d.inquiries.sourceLink.replace(
+            "{name}",
+            q.link?.createdBy?.name ?? "—"
+          )}
+          {q.link && (
+            <Link
+              href={`/${lang}/links/${q.link.id}`}
+              className="ms-2 text-primary underline-offset-4 hover:underline"
+            >
+              {d.inquiries.viewLink}
+            </Link>
+          )}
+        </span>
+      ) : (
+        d.inquiries.sourceWeb
+      ),
+    ],
     [
       d.inquiries.customerType,
       q.customerType === "BUSINESS"
@@ -193,6 +231,70 @@ export default async function InquiryPage(props: {
               )}
             </CardContent>
           </Card>
+
+          {q.source === "LINK" && (order || q.termsText) && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">
+                  {d.inquiries.confirmTitle}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4 text-sm">
+                {order && (
+                  <div className="rounded-lg border p-4">
+                    <p className="font-medium">
+                      {order.carrier} · {order.plan}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {order.detail} · {d.billing[order.billing]}
+                    </p>
+                    <p className="mt-1 tabular-nums">
+                      {cad(order.promoPrice ?? order.price)}
+                      {d.links.perMonth}
+                      {order.promoPrice != null && (
+                        <span className="ms-2 text-muted-foreground">
+                          {order.promoMonths ? (
+                            d.links.forMonths
+                              .replace("{n}", String(order.promoMonths))
+                              .replace("{price}", cad(order.price))
+                          ) : (
+                            <s>{cad(order.price)}</s>
+                          )}
+                        </span>
+                      )}
+                    </p>
+                    {order.note && (
+                      <p className="mt-2 whitespace-pre-line border-t pt-2">
+                        {order.note}
+                      </p>
+                    )}
+                  </div>
+                )}
+                {q.termsAcceptedAt && (
+                  <p className="flex items-center gap-2 text-muted-foreground">
+                    <CircleCheck
+                      className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                      aria-hidden
+                    />
+                    {d.inquiries.confirmedAt.replace(
+                      "{time}",
+                      stamp.format(q.termsAcceptedAt)
+                    )}
+                  </p>
+                )}
+                {q.termsText && (
+                  <details className="rounded-lg border">
+                    <summary className="cursor-pointer px-4 py-2.5 font-medium">
+                      {d.inquiries.termsAgreed}
+                    </summary>
+                    <p className="whitespace-pre-line border-t px-4 py-3 text-muted-foreground">
+                      {q.termsText}
+                    </p>
+                  </details>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           {q.lineOption && (
             <Card>

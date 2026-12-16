@@ -32,7 +32,8 @@
     },
     "security": "Security",
     "account": "My Account",
-    "toggleSidebar": "Show or hide sidebar"
+    "toggleSidebar": "Show or hide sidebar",
+    "customerLinks": "Customer Links"
   },
   "label": {
     "soon": "Soon",
@@ -234,7 +235,14 @@
       "body": "The inquiry, its notes and any ID details are removed from the database for good. The audit log keeps a record of the deletion.",
       "cancel": "Cancel",
       "deleted": "Deleted {n} inquiries"
-    }
+    },
+    "source": "Source",
+    "sourceWeb": "Website",
+    "sourceLink": "Staff link · sent by {name}",
+    "viewLink": "View link",
+    "confirmTitle": "Order confirmation and terms",
+    "confirmedAt": "The customer confirmed the order info and accepted the terms on {time}.",
+    "termsAgreed": "Full terms the customer accepted"
   },
   "carriers": {
     "title": "Carriers",
@@ -425,7 +433,9 @@
       "inquiry_received": "New inquiry from website",
       "view_sensitive": "Viewed full ID numbers",
       "delete_sensitive": "Deleted ID numbers",
-      "purge_sensitive": "Auto-deleted expired ID numbers"
+      "purge_sensitive": "Auto-deleted expired ID numbers",
+      "revoke": "Revoke",
+      "email": "Send email"
     },
     "entities": {
       "User": "Account",
@@ -436,7 +446,8 @@
       "Store": "Store",
       "SiteSetting": "Site settings",
       "SecuritySetting": "Security settings",
-      "Inquiry": "Inquiry"
+      "Inquiry": "Inquiry",
+      "InquiryLink": "Customer link"
     },
     "purged": "{n} inquiries"
   },
@@ -558,5 +569,109 @@
     "currentCarrier": "Current carrier",
     "account": "Account number",
     "accountDeleted": "Deleted"
+  },
+  "linkSettings": {
+    "termsTitle": "Customer links · Terms",
+    "termsSubtitle": "Customers must accept these terms to submit a link a team member sent them. Each inquiry keeps the full text they accepted.",
+    "termsZh": "Terms (Chinese)",
+    "termsEn": "Terms (English)",
+    "termsHint": "Leave empty to use the default terms (shown in grey). The defaults are a draft, not legal advice; have them reviewed.",
+    "termsFillDefault": "Fill in the defaults to edit them",
+    "emailTitle": "Email",
+    "emailSubtitle": "Lets team members email a customer their link. Without it, the QR code and copy link still work.",
+    "provider": "Email service",
+    "providers": {
+      "OFF": "Don't send email",
+      "GMAIL": "Gmail / Google Workspace",
+      "M365": "Microsoft 365 / Outlook",
+      "CUSTOM": "Other (custom SMTP)"
+    },
+    "gmailHint": "Turn on 2-Step Verification for the Google account, then create an app password at myaccount.google.com/apppasswords and paste it below (not your sign-in password).",
+    "m365Hint": "An admin must turn on Authenticated SMTP for this mailbox in Microsoft 365. Accounts with multi-factor sign-in need an app password.",
+    "host": "SMTP server",
+    "port": "Port",
+    "secure": "Use TLS from the start (port 465)",
+    "secureHint": "Off uses STARTTLS (usually port 587).",
+    "user": "Email account",
+    "password": "Password / app password",
+    "passwordKept": "Saved; leave empty to keep it",
+    "passwordHint": "Stored encrypted and never shown again.",
+    "fromName": "Sender name",
+    "fromAddress": "Sender address",
+    "fromAddressHint": "Empty = the email account. Gmail only allows the account itself or a verified alias.",
+    "sendTest": "Send me a test email",
+    "saveFirst": "Save first, then test",
+    "testSent": "Test email sent to {to}",
+    "errAuth": "Couldn't sign in to the mailbox: check the account and app password.",
+    "errNotConfigured": "Email isn't set up yet.",
+    "errSend": "Couldn't send. Check the server and port.",
+    "errKey": "The server has no DATA_ENCRYPTION_KEY, so the password can't be stored encrypted. Run update.sh once first."
+  },
+  "links": {
+    "title": "Customer Links",
+    "subtitle": "Pick a plan and send the customer a one-time link to fill in their details. Links work for 2 hours and can be submitted once.",
+    "new": "New Link",
+    "newSubtitle": "The customer sees this plan's order info, confirms it, accepts the terms and fills in their details.",
+    "empty": "No links yet. Choose New Link to start.",
+    "plan": "Plan",
+    "customer": "Customer",
+    "sentBy": "Sent by",
+    "created": "Created",
+    "expires": "Expires",
+    "statusLabel": "Status",
+    "status": {
+      "ACTIVE": "Active",
+      "USED": "Submitted",
+      "EXPIRED": "Expired",
+      "REVOKED": "Revoked"
+    },
+    "sectionPlan": "Plan and order info",
+    "type": "Type",
+    "types": {
+      "MOBILE": "Mobile plan",
+      "INTERNET": "Home internet"
+    },
+    "choosePlan": "Choose a plan",
+    "note": "More order info (optional)",
+    "noteHint": "Shown in the order info the customer sees, e.g. one-time fees, included accessories, start date.",
+    "locale": "Customer's language",
+    "sectionCustomer": "Customer details (optional)",
+    "sectionCustomerHint": "Pre-filled in the customer's form; they can change them.",
+    "name": "Name",
+    "phone": "Phone",
+    "email": "Email",
+    "emailHint": "Needed to email the link. You can also enter it on the next step.",
+    "create": "Create Link",
+    "errPlan": "Choose a plan.",
+    "errKey": "The server has no DATA_ENCRYPTION_KEY. Run update.sh once first.",
+    "errSiteUrl": "CUSTOMER_SITE_URL (the website's public address) isn't set, so links can't be made. Run update.sh or add it to .env.",
+    "shareTitle": "Send to the customer",
+    "timeLeft": "Expires in {h} h {m} min",
+    "linkLabel": "Link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy. Select the link and copy it.",
+    "qrLabel": "QR code for the link",
+    "qrHint": "The customer can scan it with their phone camera.",
+    "emailTo": "Email it",
+    "sendEmail": "Send",
+    "emailSent": "Sent to {to}",
+    "errEmail": "Enter a valid email address.",
+    "errEmailAuth": "Couldn't sign in to the mailbox. The owner can check Site Settings → Email.",
+    "errEmailSend": "Couldn't send. Try again later, or use the QR code or copy the link.",
+    "emailOff": "Email isn't set up (the owner can do it in Site Settings). Use the QR code or copy the link.",
+    "revoke": "Revoke Link",
+    "revokeTitle": "Revoke this link?",
+    "revokeBody": "The customer will see that the link has expired and can't submit it.",
+    "cancel": "Cancel",
+    "usedNote": "The customer has submitted their details with this link.",
+    "revokedNote": "This link was revoked.",
+    "expiredNote": "This link has expired. Create a new one if needed.",
+    "openInquiry": "Open inquiry",
+    "orderTitle": "Order info",
+    "perMonth": "/mo.",
+    "emailed": "Emailed",
+    "opened": "Opened by customer",
+    "forMonths": "for {n} months, then {price}/mo."
   }
 }

@@ -3,8 +3,11 @@ import type { Metadata } from "next"
 
 import { getDictionary } from "@/lib/get-dictionary"
 import { EDITOR_ROLES, guard } from "@/lib/guard"
+import { DEFAULT_LINK_TERMS } from "@/lib/link-terms"
 import { db } from "@/lib/prisma"
 
+import { EmailSettingsForm } from "./_components/email-settings-form"
+import { LinkTermsForm } from "./_components/link-terms-form"
 import { SettingsForm } from "./_components/settings-form"
 import { Forbidden } from "@/components/admin/forbidden"
 import { PageBody, PageHeader } from "@/components/admin/page-header"
@@ -17,7 +20,8 @@ export default async function SettingsPage(props: {
 }) {
   const lang = (await props.params).lang as LocaleType
   const d = await getDictionary(lang)
-  if (!(await guard(EDITOR_ROLES))) return <Forbidden locale={lang} />
+  const me = await guard(EDITOR_ROLES)
+  if (!me) return <Forbidden locale={lang} />
 
   const s = await db.siteSetting.findUnique({ where: { id: "site" } })
 
@@ -37,6 +41,39 @@ export default async function SettingsPage(props: {
           disclaimerZh: s?.disclaimerZh ?? "",
         }}
       />
+      {/* Customer-link terms and email: owner only */}
+      {me.role === "OWNER" && (
+        <>
+          <LinkTermsForm
+            t={{ ...d.linkSettings, common: d.common }}
+            initial={{
+              linkTermsZh: s?.linkTermsZh ?? "",
+              linkTermsEn: s?.linkTermsEn ?? "",
+            }}
+            defaults={{
+              linkTermsZh: DEFAULT_LINK_TERMS.zh,
+              linkTermsEn: DEFAULT_LINK_TERMS.en,
+            }}
+          />
+          <EmailSettingsForm
+            t={{ ...d.linkSettings, common: d.common }}
+            hasPassword={Boolean(s?.smtpPassEnc)}
+            ownerEmail={me.email}
+            initial={{
+              smtpProvider:
+                (s?.smtpProvider as "GMAIL" | "M365" | "CUSTOM" | null) ??
+                "OFF",
+              smtpHost: s?.smtpHost ?? "",
+              smtpPort: s?.smtpPort ?? "",
+              smtpSecure: s?.smtpSecure ?? false,
+              smtpUser: s?.smtpUser ?? "",
+              smtpPass: "",
+              smtpFromName: s?.smtpFromName ?? "",
+              smtpFrom: s?.smtpFrom ?? "",
+            }}
+          />
+        </>
+      )}
     </PageBody>
   )
 }
