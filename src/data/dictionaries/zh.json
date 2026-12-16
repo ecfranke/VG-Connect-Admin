@@ -605,7 +605,31 @@
     "errAuth": "登录邮箱失败：请检查账号和应用专用密码。",
     "errNotConfigured": "邮件还没设置好。",
     "errSend": "发送失败，请检查服务器和端口设置。",
-    "errKey": "服务器还没有 DATA_ENCRYPTION_KEY，无法加密保存密码。请先运行一次 update.sh。"
+    "errKey": "服务器还没有 DATA_ENCRYPTION_KEY，无法加密保存密码。请先运行一次 update.sh。",
+    "checkDns": "检查发信设置",
+    "dnsTitle": "{domain} 的发信设置",
+    "dns": {
+      "spf": "SPF",
+      "dkim": "DKIM 签名",
+      "dmarc": "DMARC"
+    },
+    "dnsStatus": {
+      "ok": "已设置",
+      "missing": "未设置",
+      "wrong": "需要修改",
+      "unknown": "无法自动检查"
+    },
+    "dnsWhy": {
+      "spf": "告诉收件方：这个邮箱服务可以代表你的域名发信。",
+      "dkim": "邮箱服务给每封信加上数字签名，证明没被篡改。",
+      "dmarc": "告诉收件方怎么处理没通过检查的信。三项都设置好，进垃圾箱的机会会小很多。"
+    },
+    "dnsDkimHow": "Google Workspace：管理控制台 → 应用 → Gmail → 验证电子邮件，生成 DKIM 记录加到域名 DNS 并开始验证。Microsoft 365：Defender 门户 → 电子邮件身份验证 → DKIM，按提示加两条 CNAME 并启用。其他服务请查它们的 DKIM 说明。",
+    "dnsAdd": "在域名 DNS 里添加：",
+    "dnsHost": "主机名",
+    "dnsFreeTitle": "{domain} 是免费邮箱",
+    "dnsFreeBody": "gmail.com 这类免费邮箱的 SPF、DKIM 由服务商处理，你没法也不用设置。进垃圾箱通常是因为：用个人邮箱发商业邮件、邮件里的链接域名信誉差、新账号短时间发同样内容的信。最有效的办法是改用你自己域名的邮箱（如 Google Workspace 的 store@你的域名），再用这里检查 SPF、DKIM、DMARC。在那之前，请收件人把信标记为「不是垃圾邮件」。",
+    "dnsLinkRisky": "邮件里的链接指向 {host}。这类域名后缀常被垃圾邮件使用，邮箱会因此扣分。正式使用时请换成 .ca 或 .com 域名（部署时的 SITE_URL）。"
   },
   "links": {
     "title": "填写链接",

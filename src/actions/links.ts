@@ -15,7 +15,7 @@ import {
   orderInfo,
   orderLine,
 } from "@/lib/links"
-import { getMailer, linkEmail } from "@/lib/mailer"
+import { getMailer, linkEmail, storeFooter } from "@/lib/mailer"
 import { db } from "@/lib/prisma"
 import { hasDataKey, sealSecret } from "@/lib/sensitive"
 
@@ -153,12 +153,10 @@ export async function emailLink(input: unknown): Promise<Result> {
   const url = linkUrl(l)
   const order = await orderInfo(l.type, l.planId, l.locale, l.note)
   if (!url || !order) return { ok: false, error: "gone" }
-  const site = await db.siteSetting.findUnique({ where: { id: "site" } })
-  const store =
-    (l.locale === "zh" ? site?.storeNameZh : site?.storeNameEn) ?? "VG Connect"
+  const locale = l.locale === "zh" ? "zh" : "en"
   const mail = linkEmail({
-    locale: l.locale === "zh" ? "zh" : "en",
-    store,
+    locale,
+    store: await storeFooter(locale),
     name: l.name,
     planLine: orderLine(order, l.locale),
     url,
@@ -167,6 +165,7 @@ export async function emailLink(input: unknown): Promise<Result> {
   try {
     await mailer.transport.sendMail({
       from: mailer.from,
+      replyTo: mailer.replyTo,
       to: p.data.email,
       ...mail,
     })

@@ -4,9 +4,11 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
 import type { ActionResult } from "@/actions/catalog"
+import type { DnsReport } from "@/lib/email-dns"
 
 import { audit, authenticateUser } from "@/lib/auth"
-import { getMailer } from "@/lib/mailer"
+import { checkEmailDns, linkDomain } from "@/lib/email-dns"
+import { getMailer, storeFooter, testEmail } from "@/lib/mailer"
 import { db } from "@/lib/prisma"
 import { hasDataKey, sealSecret } from "@/lib/sensitive"
 
@@ -121,17 +123,18 @@ export async function saveEmailSettings(input: unknown): Promise<ActionResult> {
 }
 
 /** Send a test message to the owner's own address */
-export async function sendTestEmail(): Promise<ActionResult> {
+export async function sendTestEmail(lang?: unknown): Promise<ActionResult> {
   const user = await owner()
   if (!user) return { ok: false, error: "forbidden" }
   const mailer = await getMailer()
   if (!mailer) return { ok: false, error: "not_configured" }
   try {
+    const locale = lang === "en" ? "en" : "zh"
     await mailer.transport.sendMail({
       from: mailer.from,
+      replyTo: mailer.replyTo,
       to: user.email,
-      subject: "VG Connect — test email / 测试邮件",
-      text: "Email sending works. 邮件发送设置正常。",
+      ...testEmail(locale, await storeFooter(locale), user.email),
     })
     return { ok: true }
   } catch (e) {
@@ -139,4 +142,25 @@ export async function sendTestEmail(): Promise<ActionResult> {
     console.error("Test email failed:", e)
     return { ok: false, error: code === "EAUTH" ? "auth" : "send" }
   }
+}
+
+/** Look up the sending domain's SPF / DKIM / DMARC (owner only) */
+export async function checkSenderDns(): Promise<
+  { ok: true; report: DnsReport } | { ok: false; error: string }
+> {
+  const user = await owner()
+  if (!user) return { ok: false, error: "forbidden" }
+  const mailer = await getMailer()
+  if (!mailer) return { ok: false, error: "not_configured" }
+  const address =
+    typeof mailer.from === "string" ? mailer.from : mailer.from.address
+  const provider = mailer.settings.smtpProvider as "GMAIL" | "M365" | "CUSTOM"
+  const report = await checkEmailDns(
+    address.split("@")[1] ?? "",
+    provider,
+    user.email,
+    undefined,
+    linkDomain(process.env.CUSTOMER_SITE_URL)
+  )
+  return { ok: true, report }
 }

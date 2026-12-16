@@ -1,10 +1,16 @@
 "use client"
 
-import { useTransition } from "react"
-import { saveEmailSettings, sendTestEmail } from "@/actions/link-settings"
+import { useState, useTransition } from "react"
+import { useParams } from "next/navigation"
+import {
+  checkSenderDns,
+  saveEmailSettings,
+  sendTestEmail,
+} from "@/actions/link-settings"
 import { useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
+import type { DnsReport } from "@/lib/email-dns"
 import type { DictionaryType } from "@/lib/get-dictionary"
 
 import { Button, ButtonLoading } from "@/components/ui/button"
@@ -19,6 +25,7 @@ import {
 import { Form } from "@/components/ui/form"
 import { SelectField, SwitchField, TextField } from "@/components/admin/fields"
 import { useAction } from "@/components/admin/use-action"
+import { DnsReportView } from "./dns-report"
 
 export type EmailValues = {
   smtpProvider: "OFF" | "GMAIL" | "M365" | "CUSTOM"
@@ -46,6 +53,9 @@ export function EmailSettingsForm({
   const form = useForm<EmailValues>({ defaultValues: initial })
   const { pending, execute } = useAction()
   const [testing, startTest] = useTransition()
+  const [checking, startCheck] = useTransition()
+  const [report, setReport] = useState<DnsReport | null>(null)
+  const { lang } = useParams<{ lang: string }>()
   const c = form.control
   const provider = useWatch({ control: c, name: "smtpProvider" })
   const saved = initial.smtpProvider !== "OFF" && hasPassword
@@ -147,30 +157,51 @@ export function EmailSettingsForm({
               </>
             )}
           </CardContent>
+          {report && (
+            <CardContent>
+              <DnsReportView report={report} t={t} />
+            </CardContent>
+          )}
           <CardFooter className="flex-wrap justify-between gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!saved || testing || form.formState.isDirty}
-              title={form.formState.isDirty ? t.saveFirst : undefined}
-              onClick={() =>
-                startTest(async () => {
-                  const r = await sendTestEmail()
-                  if (r.ok)
-                    toast.success(t.testSent.replace("{to}", ownerEmail))
-                  else
-                    toast.error(
-                      r.error === "auth"
-                        ? t.errAuth
-                        : r.error === "not_configured"
-                          ? t.errNotConfigured
-                          : t.errSend
-                    )
-                })
-              }
-            >
-              {t.sendTest}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!saved || checking || form.formState.isDirty}
+                onClick={() =>
+                  startCheck(async () => {
+                    const r = await checkSenderDns()
+                    if (r.ok) setReport(r.report)
+                    else toast.error(t.errNotConfigured)
+                  })
+                }
+              >
+                {t.checkDns}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!saved || testing || form.formState.isDirty}
+                title={form.formState.isDirty ? t.saveFirst : undefined}
+                onClick={() =>
+                  startTest(async () => {
+                    const r = await sendTestEmail(lang)
+                    if (r.ok)
+                      toast.success(t.testSent.replace("{to}", ownerEmail))
+                    else
+                      toast.error(
+                        r.error === "auth"
+                          ? t.errAuth
+                          : r.error === "not_configured"
+                            ? t.errNotConfigured
+                            : t.errSend
+                      )
+                  })
+                }
+              >
+                {t.sendTest}
+              </Button>
+            </div>
             <ButtonLoading isLoading={pending}>
               {t.common.saveChanges}
             </ButtonLoading>

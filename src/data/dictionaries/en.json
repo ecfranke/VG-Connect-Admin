@@ -605,7 +605,31 @@
     "errAuth": "Couldn't sign in to the mailbox: check the account and app password.",
     "errNotConfigured": "Email isn't set up yet.",
     "errSend": "Couldn't send. Check the server and port.",
-    "errKey": "The server has no DATA_ENCRYPTION_KEY, so the password can't be stored encrypted. Run update.sh once first."
+    "errKey": "The server has no DATA_ENCRYPTION_KEY, so the password can't be stored encrypted. Run update.sh once first.",
+    "checkDns": "Check sender setup",
+    "dnsTitle": "Sender setup for {domain}",
+    "dns": {
+      "spf": "SPF",
+      "dkim": "DKIM signature",
+      "dmarc": "DMARC"
+    },
+    "dnsStatus": {
+      "ok": "Set up",
+      "missing": "Missing",
+      "wrong": "Needs a change",
+      "unknown": "Can't check automatically"
+    },
+    "dnsWhy": {
+      "spf": "Tells receivers this email service may send for your domain.",
+      "dkim": "The email service signs each message so receivers know it wasn't changed.",
+      "dmarc": "Tells receivers what to do with mail that fails the checks. With all three in place, far less mail lands in spam."
+    },
+    "dnsDkimHow": "Google Workspace: Admin console → Apps → Gmail → Authenticate email; add the DKIM record to your DNS and start authentication. Microsoft 365: Defender portal → Email authentication → DKIM; add the two CNAME records and turn it on. Other services: see their DKIM guide.",
+    "dnsAdd": "Add to your domain's DNS:",
+    "dnsHost": "Host",
+    "dnsFreeTitle": "{domain} is a free mailbox",
+    "dnsFreeBody": "Free mailboxes like gmail.com have SPF and DKIM handled by the provider; you can't and don't need to set them. Mail usually lands in spam because business mail comes from a personal address, the link domain in the message has a poor reputation, or a new account sends similar messages in a short time. The best fix is an address on your own domain (e.g. store@yourdomain with Google Workspace), then check SPF, DKIM and DMARC here. Until then, ask recipients to mark the message as not spam.",
+    "dnsLinkRisky": "Links in the email point to {host}. Spam often uses this domain ending, so mailboxes count it against you. For real use, switch to a .ca or .com domain (SITE_URL when deploying)."
   },
   "links": {
     "title": "Customer Links",
