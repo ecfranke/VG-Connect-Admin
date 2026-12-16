@@ -1,0 +1,23 @@
+# VG Connect Admin — daily housekeeping (started by the .timer next to it)
+# Deletes ID / card numbers 30 days after an order closed, even when nobody
+# opens the admin. Installed by scripts/deploy.sh / scripts/update.sh.
+
+[Unit]
+Description=VG Connect Admin housekeeping (expired ID data)
+After=vg-connect-admin.service
+Requires=vg-connect-admin.service
+
+[Service]
+Type=oneshot
+User=vgconnect
+Group=vgconnect
+WorkingDirectory=/opt/vg-connect/admin/current
+ExecStart=/usr/bin/node scripts/maintenance.mjs
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+UMask=0077

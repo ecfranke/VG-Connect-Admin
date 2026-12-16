@@ -3,7 +3,7 @@ import Link from "next/link"
 import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
-import { dateTime, pick } from "@/lib/format"
+import { PERSON, dateTime, pick, who } from "@/lib/format"
 import { getDictionary } from "@/lib/get-dictionary"
 import { OWNER_ONLY, guard } from "@/lib/guard"
 import { db } from "@/lib/prisma"
@@ -71,7 +71,7 @@ export default async function AuditLogPage(props: {
     },
     orderBy: { createdAt: "desc" },
     take: 200,
-    include: { user: { select: { name: true } } },
+    include: { user: { select: PERSON } },
   })
 
   // Look up the names of everything the rows point at, in one go per table
@@ -195,7 +195,7 @@ export default async function AuditLogPage(props: {
 
   const rows = logs.map((l) => ({
     log: l,
-    who: l.user?.name ?? d.audit.system,
+    who: who(l.user, d.users.deletedSuffix) ?? d.audit.system,
     what: actionLabel(l.action),
     kind: entityLabel(l.entity),
     item: item(l),
@@ -310,7 +310,7 @@ function Chip({
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "inline-flex h-8 items-center rounded-full border px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "inline-flex h-8 max-md:h-11 items-center rounded-full border px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active
           ? "border-foreground bg-foreground text-background"
           : "bg-background hover:bg-accent"

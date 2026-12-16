@@ -75,6 +75,12 @@ model User {
   passwordHash     String
   role             Role      @default(STAFF)
   active           Boolean   @default(true)
+  /// Bumped on password reset, role change, deactivation or deletion: every
+  /// login made before that stops working at once
+  sessionVersion   Int       @default(0)
+  /// Deleted accounts stay (their name remains on past orders and records)
+  /// but can never sign in again
+  deletedAt        DateTime?
   failedLoginCount Int       @default(0)
   lockedUntil      DateTime?
   lastLoginAt      DateTime?

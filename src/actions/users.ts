@@ -1,5 +1,7 @@
 "use server"
 
+import { randomBytes } from "node:crypto"
+
 import { revalidatePath } from "next/cache"
 import bcrypt from "bcryptjs"
 import { z } from "zod"
@@ -14,8 +16,8 @@ import { audit, authenticateUser } from "@/lib/auth"
 import { db } from "@/lib/prisma"
 
 async function target(me: Actor, id: string) {
-  const t = await db.user.findUnique({
-    where: { id },
+  const t = await db.user.findFirst({
+    where: { id, deletedAt: null },
     select: { id: true, role: true, agencyId: true },
   })
   return t && managesUser(me, t) ? t : null
@@ -133,6 +135,7 @@ export async function resetUserPassword(input: unknown): Promise<ActionResult> {
       passwordHash: await bcrypt.hash(parsed.data.password, 12),
       failedLoginCount: 0,
       lockedUntil: null,
+      sessionVersion: { increment: 1 },
     },
   })
   await audit(me.id, "reset_password", "User", parsed.data.id)
@@ -152,7 +155,10 @@ export async function setUserActive(input: unknown): Promise<ActionResult> {
 
   await db.user.update({
     where: { id: parsed.data.id },
-    data: { active: parsed.data.active },
+    data: {
+      active: parsed.data.active,
+      ...(parsed.data.active ? {} : { sessionVersion: { increment: 1 } }),
+    },
   })
   await audit(
     me.id,
@@ -160,6 +166,143 @@ export async function setUserActive(input: unknown): Promise<ActionResult> {
     "User",
     parsed.data.id
   )
+  revalidatePath("/", "layout")
+  return { ok: true }
+}
+
+/** Another active super admin must remain after this change */
+async function keepsAnOwner(targetId: string) {
+  const others = await db.user.count({
+    where: {
+      role: "OWNER",
+      active: true,
+      deletedAt: null,
+      id: { not: targetId },
+    },
+  })
+  return others > 0
+}
+
+const RoleSchema = z.object({
+  id: z.string().uuid(),
+  role: z.enum([
+    "OWNER",
+    "STAFF",
+    "DISPATCHER",
+    "AGENCY_ADMIN",
+    "AGENCY_MEMBER",
+    "PROCESSOR",
+  ]),
+  agencyId: z.string().uuid().optional(),
+  carrierIds: z.array(z.string().uuid()).max(100).default([]),
+})
+
+/** Super admin: change anyone's role (not their own). Their logins end. */
+export async function changeUserRole(input: unknown): Promise<ActionResult> {
+  const me = await authenticateUser(CAN.manageUsers).catch(() => null)
+  if (!me) return { ok: false, error: "forbidden" }
+  const p = RoleSchema.safeParse(input)
+  if (!p.success) return { ok: false, error: "validation" }
+  const v = p.data
+  if (v.id === me.id) return { ok: false, error: "self" }
+  const user = await db.user.findFirst({
+    where: { id: v.id, deletedAt: null },
+    select: { role: true, agencyId: true },
+  })
+  if (!user) return { ok: false, error: "gone" }
+  if (
+    user.role === "OWNER" &&
+    v.role !== "OWNER" &&
+    !(await keepsAnOwner(v.id))
+  )
+    return { ok: false, error: "last_owner" }
+
+  let agencyId: string | null = null
+  if (isAgency(v.role)) {
+    if (
+      !v.agencyId ||
+      !(await db.agency.findUnique({ where: { id: v.agencyId } }))
+    )
+      return {
+        ok: false,
+        error: "no_agency",
+        fields: { agencyId: ["required"] },
+      }
+    agencyId = v.agencyId
+  }
+  const brands =
+    v.role === "PROCESSOR"
+      ? await db.carrier.findMany({
+          where: { id: { in: v.carrierIds } },
+          select: { id: true },
+        })
+      : []
+  if (v.role === "PROCESSOR" && brands.length === 0)
+    return {
+      ok: false,
+      error: "no_brands",
+      fields: { carrierIds: ["required"] },
+    }
+
+  await db.user.update({
+    where: { id: v.id },
+    data: {
+      role: v.role,
+      agencyId,
+      carriers: { set: brands },
+      sessionVersion: { increment: 1 },
+    },
+  })
+  await audit(me.id, "role", "User", v.id, {
+    from: user.role,
+    to: v.role,
+  })
+  revalidatePath("/", "layout")
+  return { ok: true }
+}
+
+/**
+ * Super admin: delete an account. The person keeps their name on every order,
+ * note and log entry (shown as "deleted"); they can never sign in again and
+ * their email is free to use for a new account.
+ */
+export async function deleteUser(id: unknown): Promise<ActionResult> {
+  const me = await authenticateUser(CAN.manageUsers).catch(() => null)
+  if (!me) return { ok: false, error: "forbidden" }
+  const uid = z.string().uuid().safeParse(id)
+  if (!uid.success) return { ok: false, error: "validation" }
+  if (uid.data === me.id) return { ok: false, error: "self" }
+  const user = await db.user.findFirst({
+    where: { id: uid.data, deletedAt: null },
+    select: { name: true, email: true, role: true },
+  })
+  if (!user) return { ok: false, error: "gone" }
+  if (user.role === "OWNER" && !(await keepsAnOwner(uid.data)))
+    return { ok: false, error: "last_owner" }
+
+  await db.$transaction([
+    db.passkey.deleteMany({ where: { userId: uid.data } }),
+    db.user.update({
+      where: { id: uid.data },
+      data: {
+        deletedAt: new Date(),
+        active: false,
+        email: `deleted-${uid.data}@deleted.invalid`,
+        // Nothing can ever match this
+        passwordHash: `!deleted-${randomBytes(16).toString("hex")}`,
+        totpSecretEnc: null,
+        totpEnabledAt: null,
+        totpLastStep: null,
+        carriers: { set: [] },
+        sessionVersion: { increment: 1 },
+      },
+    }),
+  ])
+  await audit(me.id, "delete", "User", uid.data, {
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  })
   revalidatePath("/", "layout")
   return { ok: true }
 }

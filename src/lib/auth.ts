@@ -31,15 +31,24 @@ export async function authenticateUser(allowedRoles?: Role[]) {
       agencyId: true,
       agency: true,
       carriers: { select: { id: true } },
+      sessionVersion: true,
+      deletedAt: true,
     },
   })
-  // A disabled agency locks out all of its accounts right away
-  if (!row || !row.active || (row.agency && !row.agency.active))
+  // A disabled agency locks out all of its accounts right away; a password
+  // reset / role change / deactivation ends logins made before it
+  if (
+    !row ||
+    !row.active ||
+    row.deletedAt ||
+    (row.agency && !row.agency.active) ||
+    (session.user.sv ?? 0) !== row.sessionVersion
+  )
     throw new Error("Unauthorized")
   if (allowedRoles && !allowedRoles.includes(row.role)) {
     throw new Error("Forbidden")
   }
-  const { carriers, ...user } = row
+  const { carriers, sessionVersion: _sv, deletedAt: _d, ...user } = row
   /** Processors: the carrier brands they handle */
   return { ...user, carrierIds: carriers.map((c) => c.id) }
 }

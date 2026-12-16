@@ -160,6 +160,7 @@ export function SelectAll({ ids, label }: { ids: string[]; label: string }) {
   const some = !all && ids.some((id) => selected.has(id))
   return (
     <Checkbox
+      className="hit-area"
       aria-label={label}
       checked={all ? true : some ? "indeterminate" : false}
       onCheckedChange={(v) => setAll(ids, v === true)}
@@ -173,6 +174,7 @@ export function SelectRow({ id, label }: { id: string; label: string }) {
   return (
     <span className="relative z-10 inline-flex">
       <Checkbox
+        className="hit-area"
         aria-label={label}
         checked={selected.has(id)}
         onCheckedChange={(v) => toggle(id, v === true)}

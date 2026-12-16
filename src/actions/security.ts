@@ -88,7 +88,12 @@ export async function resetUserTwoFactor(
     db.passkey.deleteMany({ where: { userId: id.data } }),
     db.user.update({
       where: { id: id.data },
-      data: { totpSecretEnc: null, totpEnabledAt: null, totpLastStep: null },
+      data: {
+        totpSecretEnc: null,
+        totpEnabledAt: null,
+        totpLastStep: null,
+        sessionVersion: { increment: 1 },
+      },
     }),
   ])
   await audit(me.id, "reset_2fa", "User", id.data)

@@ -3,3 +3,9 @@ onlyBuiltDependencies:
   - '@prisma/engines'
   - prisma
   - sharp
+
+# Patched versions of packages pulled in by other packages (pnpm audit)
+overrides:
+  postcss: '>=8.5.23'
+  js-cookie: '>=3.0.7'
+  effect: '>=3.22.1 <4'

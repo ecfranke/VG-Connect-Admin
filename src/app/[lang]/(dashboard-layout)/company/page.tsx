@@ -30,6 +30,7 @@ export default async function CompanyPage(props: {
     include: {
       carriers: { select: { name: true }, orderBy: { sortOrder: "asc" } },
       users: {
+        where: { deletedAt: null },
         select: userSelect,
         orderBy: [{ active: "desc" }, { role: "asc" }, { name: "asc" }],
       },

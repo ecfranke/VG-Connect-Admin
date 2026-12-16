@@ -66,3 +66,15 @@ export function toLocalInput(value: Date | null | undefined) {
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00"
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour") === "24" ? "00" : get("hour")}:${get("minute")}`
 }
+
+/** What to select for a person shown in history (name + deleted mark) */
+export const PERSON = { name: true, deletedAt: true } as const
+
+/** A person's name; deleted accounts keep theirs, marked as deleted */
+export function who(
+  u: { name: string; deletedAt: Date | null } | null | undefined,
+  deletedSuffix: string
+) {
+  if (!u) return null
+  return u.deletedAt ? `${u.name}${deletedSuffix}` : u.name
+}

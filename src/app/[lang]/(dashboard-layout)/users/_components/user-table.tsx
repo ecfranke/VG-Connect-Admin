@@ -55,6 +55,7 @@ export function UserTable({
   d,
   lang,
   carriers,
+  agencies,
   showCompany = true,
 }: {
   users: UserRow[]
@@ -62,6 +63,8 @@ export function UserTable({
   d: DictionaryType
   lang: LocaleType
   carriers?: { id: string; name: string }[]
+  /** Super admin pages: enables changing roles and deleting */
+  agencies?: { id: string; name: string }[]
   showCompany?: boolean
 }) {
   const t = { ...d.users, common: d.common, roles: d.role }
@@ -154,6 +157,17 @@ export function UserTable({
                   <UserRowActions
                     t={t}
                     carriers={carriers}
+                    admin={
+                      me.role === "OWNER" && agencies && carriers
+                        ? {
+                            role: u.role,
+                            agencyId: u.agencyId,
+                            brandIds: u.carriers.map((c) => c.id),
+                            agencies,
+                            carriers,
+                          }
+                        : undefined
+                    }
                     user={{
                       id: u.id,
                       name: u.name,

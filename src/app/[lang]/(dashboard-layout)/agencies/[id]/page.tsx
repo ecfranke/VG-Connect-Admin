@@ -31,6 +31,7 @@ export default async function AgencyPage(props: {
   const me = await guard(CAN.editAgencyPermissions)
   if (!me) return <Forbidden locale={lang} />
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
+  const owner = can(me.role, "createAgencies")
 
   const [agency, carriers] = await Promise.all([
     db.agency.findUnique({
@@ -38,6 +39,7 @@ export default async function AgencyPage(props: {
       include: {
         carriers: { select: { id: true } },
         users: {
+          where: { deletedAt: null },
           select: userSelect,
           orderBy: [{ active: "desc" }, { role: "asc" }, { name: "asc" }],
         },
@@ -50,13 +52,18 @@ export default async function AgencyPage(props: {
     }),
   ])
   if (!agency) notFound()
+  const agencies = owner
+    ? await db.agency.findMany({
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+      })
+    : undefined
   const t = {
     ...d.agencies,
     saved: d.common.saved,
     error: d.common.error,
     save: d.common.save,
   }
-  const owner = can(me.role, "createAgencies")
 
   return (
     <PageBody>
@@ -154,6 +161,8 @@ export default async function AgencyPage(props: {
         me={me}
         d={d}
         lang={lang}
+        carriers={owner ? carriers : undefined}
+        agencies={agencies}
         showCompany={false}
       />
     </PageBody>

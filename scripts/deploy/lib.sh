@@ -329,6 +329,27 @@ install_unit() {
     ok "已安装 systemd 服务 $SERVICE"
   fi
   systemctl enable "$SERVICE" >/dev/null 2>&1
+  install_extra_units
+}
+
+# Extra units shipped as deploy/$SERVICE-*.service / .timer (e.g. the daily
+# housekeeping timer): installed when changed, timers enabled and started
+install_extra_units() {
+  local f name changed=0
+  for f in "$CURRENT"/deploy/"$SERVICE"-*.service "$CURRENT"/deploy/"$SERVICE"-*.timer; do
+    [[ -f $f ]] || continue
+    name=$(basename "$f")
+    if ! cmp -s "$f" "/etc/systemd/system/$name"; then
+      install -m 0644 "$f" "/etc/systemd/system/$name"
+      changed=1
+      ok "已安装 $name"
+    fi
+  done
+  ((changed)) && systemctl daemon-reload
+  for f in "$CURRENT"/deploy/"$SERVICE"-*.timer; do
+    [[ -f $f ]] || continue
+    systemctl enable --now "$(basename "$f")" >/dev/null 2>&1 || warn "无法启动 $(basename "$f")"
+  done
 }
 
 wait_healthy() {

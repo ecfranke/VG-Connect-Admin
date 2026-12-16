@@ -17,6 +17,7 @@ import {
 } from "@/lib/mailer"
 import { db } from "@/lib/prisma"
 import { hasDataKey, sealSecret } from "@/lib/sensitive"
+import { checkPublicSmtp } from "@/lib/smtp-guard"
 
 async function owner() {
   return authenticateUser(["OWNER"]).catch(() => null)
@@ -112,6 +113,22 @@ export async function saveEmailSettings(input: unknown): Promise<ActionResult> {
       fields: { smtpPass: ["required"] },
     }
   if (v.smtpPass && !hasDataKey()) return { ok: false, error: "key" }
+  // Agencies: their custom server must be on the public internet
+  if (agencyId && v.smtpProvider === "CUSTOM") {
+    const check = await checkPublicSmtp(
+      v.smtpHost,
+      v.smtpPort === "" ? 587 : v.smtpPort
+    )
+    if (!check.ok)
+      return {
+        ok: false,
+        error: `smtp_${check.reason}`,
+        fields:
+          check.reason === "port"
+            ? { smtpPort: ["port"] }
+            : { smtpHost: [check.reason] },
+      }
+  }
 
   const data =
     v.smtpProvider === "OFF"

@@ -5,6 +5,7 @@ import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
 import { CAN, linkScope } from "@/lib/access"
+import { PERSON, who } from "@/lib/format"
 import { getDictionary } from "@/lib/get-dictionary"
 import { guard } from "@/lib/guard"
 import { linkStatus } from "@/lib/links"
@@ -42,7 +43,7 @@ export default async function LinksPage(props: {
     orderBy: { createdAt: "desc" },
     take: 100,
     include: {
-      createdBy: { select: { name: true } },
+      createdBy: { select: PERSON },
       inquiry: { select: { id: true, reference: true } },
     },
   })
@@ -114,7 +115,7 @@ export default async function LinksPage(props: {
                 ),
                 meta: [
                   r.customer,
-                  r.createdBy?.name ?? "—",
+                  who(r.createdBy, d.users.deletedSuffix) ?? "—",
                   when.format(r.createdAt),
                 ],
               }))}
@@ -142,7 +143,9 @@ export default async function LinksPage(props: {
                         </Link>
                       </TableCell>
                       <TableCell>{r.customer}</TableCell>
-                      <TableCell>{r.createdBy?.name ?? "—"}</TableCell>
+                      <TableCell>
+                        {who(r.createdBy, d.users.deletedSuffix) ?? "—"}
+                      </TableCell>
                       <TableCell className="tabular-nums">
                         {when.format(r.createdAt)}
                       </TableCell>

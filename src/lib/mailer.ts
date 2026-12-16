@@ -4,6 +4,7 @@ import nodemailer from "nodemailer"
 
 import { db } from "@/lib/prisma"
 import { openSecret } from "@/lib/sensitive"
+import { checkPublicSmtp } from "@/lib/smtp-guard"
 
 /** Server settings for the providers we name in Site Settings */
 export const SMTP_PRESETS = {
@@ -42,7 +43,14 @@ export async function getMailer() {
 export async function agencyMailer(agencyId: string) {
   const a = await db.agency.findUnique({ where: { id: agencyId } })
   if (!a) return null
-  if (hasSmtp(a)) return buildMailer(a, null)
+  if (hasSmtp(a)) {
+    if (a.smtpProvider !== "CUSTOM" || !a.smtpHost) return buildMailer(a, null)
+    // Checked again on every send (DNS can change after saving), and we
+    // connect to the address we checked, not whatever the name resolves to next
+    const check = await checkPublicSmtp(a.smtpHost, a.smtpPort ?? 587)
+    if (!check.ok) return null
+    return buildMailer(a, null, check.ip)
+  }
   return a.canUseOurMailer ? getMailer() : null
 }
 
@@ -51,12 +59,24 @@ export async function mailerFor(me: { agencyId: string | null }) {
   return me.agencyId ? agencyMailer(me.agencyId) : getMailer()
 }
 
-function buildMailer<S extends SmtpFields>(s: S, replyToEmail: string | null) {
+function buildMailer<S extends SmtpFields>(
+  s: S,
+  replyToEmail: string | null,
+  /** Connect to this checked address (TLS still verifies the host name) */
+  pinnedIp?: string
+) {
   if (!s.smtpProvider || !s.smtpUser || !s.smtpPassEnc) return null
   const preset =
     s.smtpProvider === "CUSTOM"
       ? s.smtpHost
-        ? { host: s.smtpHost, port: s.smtpPort ?? 587, secure: s.smtpSecure }
+        ? {
+            host: pinnedIp ?? s.smtpHost,
+            port: s.smtpPort ?? 587,
+            secure: s.smtpSecure,
+            ...(pinnedIp && pinnedIp !== s.smtpHost
+              ? { tls: { servername: s.smtpHost } }
+              : {}),
+          }
         : null
       : SMTP_PRESETS[s.smtpProvider as keyof typeof SMTP_PRESETS]
   if (!preset) return null

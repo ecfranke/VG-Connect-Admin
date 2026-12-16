@@ -69,7 +69,7 @@ export function CatalogList({
                 href={f.href}
                 aria-current={f.active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-8 items-center rounded-full border px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "inline-flex h-8 max-md:h-11 items-center rounded-full border px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   f.active
                     ? "border-foreground bg-foreground text-background"
                     : "bg-background hover:bg-accent"

@@ -214,7 +214,9 @@ export function ShareCard({
                           ? t.errEmail
                           : r.error === "auth"
                             ? t.errEmailAuth
-                            : t.errEmailSend
+                            : r.error === "rate_limited"
+                              ? t.errEmailRate
+                              : t.errEmailSend
                       )
                   })
                 }}

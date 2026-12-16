@@ -22,14 +22,19 @@ export default async function UsersPage(props: {
   const me = await guard(OWNER_ONLY)
   if (!me) return <Forbidden locale={lang} />
 
-  const [users, carriers] = await Promise.all([
+  const [users, carriers, agencies] = await Promise.all([
     db.user.findMany({
+      where: { deletedAt: null },
       orderBy: [{ active: "desc" }, { role: "asc" }, { name: "asc" }],
       select: userSelect,
     }),
     db.carrier.findMany({
       select: { id: true, name: true },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    }),
+    db.agency.findMany({
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
     }),
   ])
   const t = { ...d.users, common: d.common, roles: d.role }
@@ -41,7 +46,14 @@ export default async function UsersPage(props: {
         subtitle={d.users.subtitle}
         actions={<AddUserDialog t={t} carriers={carriers} />}
       />
-      <UserTable users={users} me={me} d={d} lang={lang} carriers={carriers} />
+      <UserTable
+        users={users}
+        me={me}
+        d={d}
+        lang={lang}
+        carriers={carriers}
+        agencies={agencies}
+      />
     </PageBody>
   )
 }

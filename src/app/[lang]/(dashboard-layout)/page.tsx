@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { InquiriesChart } from "./_components/inquiries-chart"
+import { InquiriesChart } from "./_components/inquiries-chart-lazy"
 import { MobileList } from "@/components/admin/mobile-list"
 import { PageBody, PageHeader } from "@/components/admin/page-header"
 import { StatusBadge } from "@/components/admin/status-badge"

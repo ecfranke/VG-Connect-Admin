@@ -168,7 +168,7 @@
     "title": "仪表盘",
     "subtitle": "今天需要你处理的事情。",
     "newInquiries": "新订单",
-    "newInquiriesHint": "等待首次联系",
+    "newInquiriesHint": "等待审核分发",
     "last7Days": "近 7 天",
     "last7DaysHint": "收到的订单",
     "publishedPlans": "已发布套餐",
@@ -429,7 +429,16 @@
     "brandsHint": "处理员只看得到分发给这些品牌的订单。",
     "pickBrand": "请至少选一个品牌。",
     "addMember": "添加代理负责人",
-    "addAgencyUser": "添加账号"
+    "addAgencyUser": "添加账号",
+    "changeRole": "修改角色",
+    "changeRoleHint": "改完后对方需要重新登录。",
+    "agency": "所属代理公司",
+    "pickAgency": "选择代理公司",
+    "delete": "删除",
+    "deleteConfirm": "删除 {name} 的账号？",
+    "deleteBody": "对方不能再登录，邮箱可以用来开新账号。他经手过的订单、备注和操作记录都会保留，显示为「姓名（已删除）」。这个操作不能撤销。",
+    "lastOwner": "至少要保留一个启用的超级管理员。",
+    "deletedSuffix": "（已删除）"
   },
   "audit": {
     "title": "操作记录",
@@ -480,7 +489,8 @@
       "result": "回单",
       "return": "退回补资料",
       "permissions": "修改代理权限",
-      "brands": "修改处理员品牌"
+      "brands": "修改处理员品牌",
+      "role": "修改角色"
     },
     "entities": {
       "User": "账号",
@@ -676,7 +686,10 @@
     "dnsHost": "主机名",
     "dnsFreeTitle": "{domain} 是免费邮箱",
     "dnsFreeBody": "gmail.com 这类免费邮箱的 SPF、DKIM 由服务商处理，你没法也不用设置。进垃圾箱通常是因为：用个人邮箱发商业邮件、邮件里的链接域名信誉差、新账号短时间发同样内容的信。最有效的办法是改用你自己域名的邮箱（如 Google Workspace 的 store@你的域名），再用这里检查 SPF、DKIM、DMARC。在那之前，请收件人把信标记为「不是垃圾邮件」。",
-    "dnsLinkRisky": "邮件里的链接指向 {host}。这类域名后缀常被垃圾邮件使用，邮箱会因此扣分。正式使用时请换成 .ca 或 .com 域名（部署时的 SITE_URL）。"
+    "dnsLinkRisky": "邮件里的链接指向 {host}。这类域名后缀常被垃圾邮件使用，邮箱会因此扣分。正式使用时请换成 .ca 或 .com 域名（部署时的 SITE_URL）。",
+    "errSmtpPrivate": "这个服务器地址指向内网或本机，不能使用。请填邮箱服务商的公网 SMTP 地址。",
+    "errSmtpPort": "端口只能是 25、465、587 或 2525。",
+    "errSmtpDns": "找不到这个服务器地址，请检查拼写。"
   },
   "links": {
     "title": "填写链接",
@@ -751,7 +764,8 @@
     "entryHint": "这是代填链接：在新标签页打开表单，替顾客填写并提交。",
     "openForm": "打开表单开始填写",
     "errNoLinks": "你们公司暂时不能发顾客链接，请用「录入订单」。",
-    "errNotReturned": "这个订单已经不是「已退回」状态。"
+    "errNotReturned": "这个订单已经不是「已退回」状态。",
+    "errEmailRate": "这一小时发送的邮件太多了，请稍后再发，或先用二维码 / 复制链接。"
   },
   "orders": {
     "flow": "办理进度",

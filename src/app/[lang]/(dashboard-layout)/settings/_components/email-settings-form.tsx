@@ -70,7 +70,12 @@ export function EmailSettingsForm({
             {
               saved: t.common.saved,
               error: t.common.error,
-              errors: { key: t.errKey },
+              errors: {
+                key: t.errKey,
+                smtp_private: t.errSmtpPrivate,
+                smtp_port: t.errSmtpPort,
+                smtp_dns: t.errSmtpDns,
+              },
             },
             { form, onSuccess: () => form.setValue("smtpPass", "") }
           )

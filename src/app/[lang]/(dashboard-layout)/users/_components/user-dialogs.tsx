@@ -3,13 +3,23 @@
 import { useState } from "react"
 import { resetUserTwoFactor } from "@/actions/security"
 import {
+  changeUserRole,
   createUser,
+  deleteUser,
   resetUserPassword,
   setProcessorBrands,
   setUserActive,
 } from "@/actions/users"
 import { useForm } from "react-hook-form"
-import { Ellipsis, KeyRound, Plus, ShieldOff, Tags } from "lucide-react"
+import {
+  Ellipsis,
+  KeyRound,
+  Plus,
+  ShieldOff,
+  Tags,
+  Trash2,
+  UserCog,
+} from "lucide-react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
 import type { Role } from "@prisma/client"
@@ -42,6 +52,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Form } from "@/components/ui/form"
+import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { SelectField, TextField } from "@/components/admin/fields"
 import { useAction } from "@/components/admin/use-action"
 
@@ -241,6 +259,7 @@ export function UserRowActions({
   t,
   user,
   carriers,
+  admin,
 }: {
   t: T
   user: {
@@ -252,7 +271,17 @@ export function UserRowActions({
     brandIds?: string[]
   }
   carriers?: Brand[]
+  /** Super admin: change role and delete */
+  admin?: {
+    role: Role
+    agencyId: string | null
+    brandIds: string[]
+    agencies: Brand[]
+    carriers: Brand[]
+  }
 }) {
+  const [roleOpen, setRoleOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const [pwOpen, setPwOpen] = useState(false)
   const [resetOpen, setResetOpen] = useState(false)
   const [brandOpen, setBrandOpen] = useState(false)
@@ -268,7 +297,15 @@ export function UserRowActions({
     <>
       {/* Wide screens: the actions as buttons, in fixed slots so they line
           up from row to row even when "Reset two-step" isn't shown */}
-      <div className="grid grid-cols-[auto_auto_9rem_4.5rem] items-center justify-end gap-1 max-md:hidden">
+      <div className="grid grid-cols-[auto_auto_auto_9rem_4.5rem_auto] items-center justify-end gap-1 max-md:hidden">
+        {admin ? (
+          <Button variant="ghost" size="sm" onClick={() => setRoleOpen(true)}>
+            <UserCog className="me-1.5 size-4" aria-hidden />
+            {t.changeRole}
+          </Button>
+        ) : (
+          <span aria-hidden />
+        )}
         {isProcessor ? (
           <Button variant="ghost" size="sm" onClick={() => setBrandOpen(true)}>
             <Tags className="me-1.5 size-4" aria-hidden />
@@ -305,6 +342,19 @@ export function UserRowActions({
         >
           {user.active ? t.deactivate : t.activate}
         </Button>
+        {admin ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:text-destructive"
+            aria-label={`${t.delete} · ${user.name}`}
+            onClick={() => setDeleteOpen(true)}
+          >
+            <Trash2 className="size-4" aria-hidden />
+          </Button>
+        ) : (
+          <span aria-hidden />
+        )}
       </div>
 
       {/* Phones: the same actions in a menu, so the row fits the screen */}
@@ -320,6 +370,12 @@ export function UserRowActions({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {admin && (
+              <DropdownMenuItem onSelect={() => setRoleOpen(true)}>
+                <UserCog className="me-2 size-4" aria-hidden />
+                {t.changeRole}
+              </DropdownMenuItem>
+            )}
             {isProcessor && (
               <DropdownMenuItem onSelect={() => setBrandOpen(true)}>
                 <Tags className="me-2 size-4" aria-hidden />
@@ -342,6 +398,15 @@ export function UserRowActions({
             >
               {user.active ? t.deactivate : t.activate}
             </DropdownMenuItem>
+            {admin && (
+              <DropdownMenuItem
+                onSelect={() => setDeleteOpen(true)}
+                className="text-destructive"
+              >
+                <Trash2 className="me-2 size-4" aria-hidden />
+                {t.delete}
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -441,6 +506,42 @@ export function UserRowActions({
         </Dialog>
       )}
 
+      {admin && (
+        <RoleDialog
+          open={roleOpen}
+          onOpenChange={setRoleOpen}
+          user={user}
+          admin={admin}
+          t={t}
+        />
+      )}
+      {admin && (
+        <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {t.deleteConfirm.replace("{name}", user.name)}
+              </AlertDialogTitle>
+              <AlertDialogDescription>{t.deleteBody}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-white hover:bg-destructive/90"
+                onClick={() =>
+                  execute(() => deleteUser(user.id), {
+                    ...msg,
+                    errors: { last_owner: t.lastOwner },
+                  })
+                }
+              >
+                {t.delete}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+
       <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -461,5 +562,137 @@ export function UserRowActions({
         </AlertDialogContent>
       </AlertDialog>
     </>
+  )
+}
+
+/** Super admin: a new role (with its agency or brands) */
+function RoleDialog({
+  open,
+  onOpenChange,
+  user,
+  admin,
+  t,
+}: {
+  open: boolean
+  onOpenChange: (o: boolean) => void
+  user: { id: string; name: string }
+  admin: {
+    role: Role
+    agencyId: string | null
+    brandIds: string[]
+    agencies: Brand[]
+    carriers: Brand[]
+  }
+  t: T
+}) {
+  const [role, setRole] = useState<Role>(admin.role)
+  const [agencyId, setAgencyId] = useState(admin.agencyId ?? "")
+  const [brandIds, setBrandIds] = useState(admin.brandIds)
+  const { pending, execute } = useAction()
+  const needsAgency = role === "AGENCY_ADMIN" || role === "AGENCY_MEMBER"
+  const blocked =
+    (needsAgency && !agencyId) ||
+    (role === "PROCESSOR" && brandIds.length === 0)
+  const roles: Role[] = [
+    "OWNER",
+    "STAFF",
+    "DISPATCHER",
+    "PROCESSOR",
+    "AGENCY_ADMIN",
+    "AGENCY_MEMBER",
+  ]
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        onOpenChange(o)
+        if (o) {
+          setRole(admin.role)
+          setAgencyId(admin.agencyId ?? "")
+          setBrandIds(admin.brandIds)
+        }
+      }}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            {t.changeRole} · {user.name}
+          </DialogTitle>
+          <DialogDescription>{t.changeRoleHint}</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor={`role-${user.id}`}>{t.role}</Label>
+            <Select value={role} onValueChange={(v) => setRole(v as Role)}>
+              <SelectTrigger id={`role-${user.id}`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {roles.map((r) => (
+                  <SelectItem key={r} value={r}>
+                    {t.roles[r]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {needsAgency && (
+            <div className="grid gap-2">
+              <Label htmlFor={`agency-${user.id}`}>{t.agency}</Label>
+              <Select value={agencyId} onValueChange={setAgencyId}>
+                <SelectTrigger id={`agency-${user.id}`}>
+                  <SelectValue placeholder={t.pickAgency} />
+                </SelectTrigger>
+                <SelectContent>
+                  {admin.agencies.map((a) => (
+                    <SelectItem key={a.id} value={a.id}>
+                      {a.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {role === "PROCESSOR" && (
+            <BrandPicker
+              carriers={admin.carriers}
+              value={brandIds}
+              onChange={setBrandIds}
+              label={t.brands}
+              hint={t.brandsHint}
+              error={brandIds.length === 0 ? t.pickBrand : undefined}
+            />
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {t.common.cancel}
+          </Button>
+          <ButtonLoading
+            isLoading={pending}
+            disabled={blocked}
+            onClick={() =>
+              execute(
+                () =>
+                  changeUserRole({
+                    id: user.id,
+                    role,
+                    agencyId: needsAgency ? agencyId : undefined,
+                    carrierIds: brandIds,
+                  }),
+                {
+                  saved: t.common.saved,
+                  error: t.common.error,
+                  errors: { last_owner: t.lastOwner },
+                },
+                { onSuccess: () => onOpenChange(false) }
+              )
+            }
+          >
+            {t.common.save}
+          </ButtonLoading>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

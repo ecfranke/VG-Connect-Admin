@@ -168,7 +168,7 @@
     "title": "Dashboard",
     "subtitle": "What needs your attention today.",
     "newInquiries": "New Orders",
-    "newInquiriesHint": "Waiting for a first call",
+    "newInquiriesHint": "Waiting to be dispatched",
     "last7Days": "Last 7 Days",
     "last7DaysHint": "Orders received",
     "publishedPlans": "Published Plans",
@@ -429,7 +429,16 @@
     "brandsHint": "Processors only see orders dispatched to these brands.",
     "pickBrand": "Pick at least one brand.",
     "addMember": "Add Agency Rep",
-    "addAgencyUser": "Add Account"
+    "addAgencyUser": "Add Account",
+    "changeRole": "Change Role",
+    "changeRoleHint": "They’ll need to sign in again.",
+    "agency": "Agency",
+    "pickAgency": "Choose an agency",
+    "delete": "Delete",
+    "deleteConfirm": "Delete {name}’s account?",
+    "deleteBody": "They can’t sign in anymore and the email can be used for a new account. Orders, notes and log entries they worked on stay, shown as “Name (deleted)”. This can’t be undone.",
+    "lastOwner": "At least one active super admin has to remain.",
+    "deletedSuffix": " (deleted)"
   },
   "audit": {
     "title": "Activity Log",
@@ -480,7 +489,8 @@
       "result": "Recorded result",
       "return": "Returned for corrections",
       "permissions": "Changed agency permissions",
-      "brands": "Changed processor brands"
+      "brands": "Changed processor brands",
+      "role": "Changed role"
     },
     "entities": {
       "User": "Account",
@@ -676,7 +686,10 @@
     "dnsHost": "Host",
     "dnsFreeTitle": "{domain} is a free mailbox",
     "dnsFreeBody": "Free mailboxes like gmail.com have SPF and DKIM handled by the provider; you can't and don't need to set them. Mail usually lands in spam because business mail comes from a personal address, the link domain in the message has a poor reputation, or a new account sends similar messages in a short time. The best fix is an address on your own domain (e.g. store@yourdomain with Google Workspace), then check SPF, DKIM and DMARC here. Until then, ask recipients to mark the message as not spam.",
-    "dnsLinkRisky": "Links in the email point to {host}. Spam often uses this domain ending, so mailboxes count it against you. For real use, switch to a .ca or .com domain (SITE_URL when deploying)."
+    "dnsLinkRisky": "Links in the email point to {host}. Spam often uses this domain ending, so mailboxes count it against you. For real use, switch to a .ca or .com domain (SITE_URL when deploying).",
+    "errSmtpPrivate": "This server address points to a private network or this machine and can’t be used. Use your email provider’s public SMTP address.",
+    "errSmtpPort": "The port must be 25, 465, 587 or 2525.",
+    "errSmtpDns": "This server address can’t be found. Check the spelling."
   },
   "links": {
     "title": "Customer Links",
@@ -751,7 +764,8 @@
     "entryHint": "This link is for you: open the form in a new tab and fill it in for the customer.",
     "openForm": "Open the Form",
     "errNoLinks": "Your company can’t send customer links right now. Use Enter Order Myself.",
-    "errNotReturned": "This order is no longer returned."
+    "errNotReturned": "This order is no longer returned.",
+    "errEmailRate": "Too many emails sent this hour. Try again later, or use the QR code or copy the link."
   },
   "orders": {
     "flow": "Progress",

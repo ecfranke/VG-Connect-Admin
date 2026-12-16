@@ -6,6 +6,7 @@ import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
 import { CAN, linkScope } from "@/lib/access"
+import { PERSON, who } from "@/lib/format"
 import { getDictionary } from "@/lib/get-dictionary"
 import { guard } from "@/lib/guard"
 import { linkStatus, orderInfo } from "@/lib/links"
@@ -36,7 +37,7 @@ export default async function LinkPage(props: {
   const link = await db.inquiryLink.findFirst({
     where: { AND: [{ id }, linkScope(me)] },
     include: {
-      createdBy: { select: { name: true } },
+      createdBy: { select: PERSON },
       inquiry: { select: { id: true, reference: true } },
     },
   })
@@ -58,7 +59,7 @@ export default async function LinkPage(props: {
 
   const rows: [string, string][] = [
     [t.statusLabel, t.status[status]],
-    [t.sentBy, link.createdBy?.name ?? "—"],
+    [t.sentBy, who(link.createdBy, d.users.deletedSuffix) ?? "—"],
     [t.created, when.format(link.createdAt)],
     [t.expires, when.format(link.expiresAt)],
     [t.locale, link.locale === "zh" ? "中文" : "English"],

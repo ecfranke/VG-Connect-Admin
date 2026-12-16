@@ -13,6 +13,7 @@ declare module "next-auth" {
       email: string
       name: string
       role: Role
+      sv: number
     }
   }
 
@@ -21,6 +22,7 @@ declare module "next-auth" {
     email: string
     name: string
     role: Role
+    sv: number
   }
 }
 declare module "next-auth/jwt" {
@@ -29,6 +31,8 @@ declare module "next-auth/jwt" {
     email: string
     name: string
     role: Role
+    /** User.sessionVersion when this login was made */
+    sv: number
   }
 }
 
@@ -49,7 +53,12 @@ export const authOptions: NextAuthOptions = {
           where: { id: ticket.userId },
           include: { agency: { select: { active: true } } },
         })
-        if (!user || !user.active || (user.agency && !user.agency.active))
+        if (
+          !user ||
+          !user.active ||
+          user.deletedAt ||
+          (user.agency && !user.agency.active)
+        )
           throw new Error("INVALID")
 
         await db.user.update({
@@ -69,6 +78,7 @@ export const authOptions: NextAuthOptions = {
           email: user.email,
           name: user.name,
           role: user.role,
+          sv: user.sessionVersion,
         }
       },
     }),
@@ -88,6 +98,7 @@ export const authOptions: NextAuthOptions = {
         token.name = user.name
         token.email = user.email
         token.role = user.role
+        token.sv = user.sv
       }
       return token
     },
@@ -97,6 +108,7 @@ export const authOptions: NextAuthOptions = {
         session.user.name = token.name
         session.user.email = token.email
         session.user.role = token.role
+        session.user.sv = token.sv ?? 0
       }
       return session
     },

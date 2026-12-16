@@ -170,6 +170,9 @@ export async function revokeLink(id: unknown): Promise<Result> {
   return { ok: true }
 }
 
+const EMAILS_PER_USER_HOUR = 30
+const EMAILS_PER_AGENCY_HOUR = 100
+
 const EmailSchema = z.object({
   id: z.string().uuid(),
   email: z.string().trim().max(200).email(),
@@ -186,6 +189,25 @@ export async function emailLink(input: unknown): Promise<Result> {
   if (linkStatus(l) !== "ACTIVE") return { ok: false, error: "inactive" }
   if (user.agency && !user.agency.canSendLinks)
     return { ok: false, error: "no_links" }
+  // Keep our (or the agency's) mailbox from being used to spam: at most
+  // 30 an hour per person, 100 an hour per agency
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000)
+  const sent = (where: object) =>
+    db.auditLog.count({
+      where: {
+        action: "email",
+        entity: "InquiryLink",
+        createdAt: { gte: hourAgo },
+        ...where,
+      },
+    })
+  if (
+    (await sent({ userId: user.id })) >= EMAILS_PER_USER_HOUR ||
+    (user.agencyId &&
+      (await sent({ user: { agencyId: user.agencyId } })) >=
+        EMAILS_PER_AGENCY_HOUR)
+  )
+    return { ok: false, error: "rate_limited" }
   const mailer = await mailerFor(user)
   if (!mailer) return { ok: false, error: "not_configured" }
   const url = linkUrl(l)

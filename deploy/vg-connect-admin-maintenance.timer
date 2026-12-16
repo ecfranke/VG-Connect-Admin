@@ -1,0 +1,13 @@
+# Runs vg-connect-admin-maintenance.service once a day (and after a reboot
+# if a run was missed). Check it: systemctl list-timers vg-connect-admin-*
+
+[Unit]
+Description=Daily VG Connect Admin housekeeping
+
+[Timer]
+OnCalendar=*-*-* 03:17
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

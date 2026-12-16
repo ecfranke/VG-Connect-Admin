@@ -97,7 +97,12 @@ export async function startLogin(input: unknown): Promise<LoginStep> {
   )
 
   // A disabled agency locks out all of its accounts
-  if (!user || !user.active || (user.agency && !user.agency.active)) {
+  if (
+    !user ||
+    !user.active ||
+    user.deletedAt ||
+    (user.agency && !user.agency.active)
+  ) {
     await recordAttempt(ipHash, false)
     return { ok: false, error: "invalid" }
   }

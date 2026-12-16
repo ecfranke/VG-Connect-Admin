@@ -298,3 +298,27 @@ input[type="number"] {
   -moz-appearance: textfield;
   appearance: textfield;
 }
+
+/* Phones: controls get a 44 × 44 pt target (Apple HIG › Accessibility).
+   Desktop keeps the compact 36 px size that suits a mouse. */
+@media (max-width: 767px) {
+  [data-slot="button"],
+  [data-slot="button-loading"],
+  [data-slot="input"],
+  [data-slot="select-trigger"] {
+    min-height: 2.75rem;
+  }
+  [data-slot="button"].w-9 {
+    min-width: 2.75rem;
+  }
+}
+
+/* Small checkboxes (16 px): a bigger invisible hit area around them */
+.hit-area {
+  position: relative;
+}
+.hit-area::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}

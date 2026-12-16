@@ -8,7 +8,7 @@ import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
 import { INTERNAL, can, isAgency, orderScope } from "@/lib/access"
-import { dateOnly, dateTime, phone } from "@/lib/format"
+import { PERSON, dateOnly, dateTime, phone, who } from "@/lib/format"
 import { getDictionary } from "@/lib/get-dictionary"
 import { guard } from "@/lib/guard"
 import { db } from "@/lib/prisma"
@@ -50,20 +50,20 @@ export default async function InquiryPage(props: {
         notes: {
           where: manage ? {} : { id: "__none__" },
           orderBy: { createdAt: "desc" },
-          include: { author: { select: { name: true } } },
+          include: { author: { select: PERSON } },
         },
         links: {
           orderBy: { createdAt: "asc" },
-          select: { id: true, createdBy: { select: { name: true } } },
+          select: { id: true, createdBy: { select: PERSON } },
         },
         events: {
           orderBy: { createdAt: "asc" },
-          include: { actor: { select: { name: true } } },
+          include: { actor: { select: PERSON } },
         },
         agency: { select: { name: true, canSeeResultNumbers: true } },
         dispatchCarrier: { select: { name: true } },
-        processor: { select: { name: true } },
-        placedBy: { select: { name: true } },
+        processor: { select: PERSON },
+        placedBy: { select: PERSON },
       },
     }),
     manage
@@ -134,7 +134,12 @@ export default async function InquiryPage(props: {
           {(q.source === "ENTRY"
             ? d.inquiries.sourceEntry
             : d.inquiries.sourceLink
-          ).replace("{name}", q.placedBy?.name ?? link?.createdBy?.name ?? "—")}
+          ).replace(
+            "{name}",
+            who(q.placedBy, d.users.deletedSuffix) ??
+              who(link?.createdBy, d.users.deletedSuffix) ??
+              "—"
+          )}
           {link && can(me.role, "placeOrders") && (
             <Link
               href={`/${lang}/links/${link.id}`}
@@ -494,7 +499,7 @@ export default async function InquiryPage(props: {
                       <li key={n.id} className="rounded-lg border p-3">
                         <p className="whitespace-pre-wrap text-sm">{n.body}</p>
                         <p className="mt-2 text-xs text-muted-foreground">
-                          {n.author?.name ?? "—"} ·{" "}
+                          {who(n.author, d.users.deletedSuffix) ?? "—"} ·{" "}
                           {dateTime(n.createdAt, lang)}
                         </p>
                       </li>
@@ -533,7 +538,7 @@ export default async function InquiryPage(props: {
                   account: q.resultAccount,
                   note: q.resultNote,
                   at: q.resultAt ? dateTime(q.resultAt, lang) : null,
-                  processor: q.processor?.name ?? null,
+                  processor: who(q.processor, d.users.deletedSuffix),
                 }}
                 showNumbers={
                   !isAgency(me.role) || Boolean(q.agency?.canSeeResultNumbers)
@@ -605,8 +610,8 @@ export default async function InquiryPage(props: {
                       </p>
                     )}
                     <p className="text-xs text-muted-foreground">
-                      {ev.actor?.name ?? d.orders.system} ·{" "}
-                      {dateTime(ev.createdAt, lang)}
+                      {who(ev.actor, d.users.deletedSuffix) ?? d.orders.system}{" "}
+                      · {dateTime(ev.createdAt, lang)}
                     </p>
                   </li>
                 ))}

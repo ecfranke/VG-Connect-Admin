@@ -27,10 +27,7 @@ export function InquiriesChart({
   return (
     <figure>
       <ChartContainer config={config} className="aspect-auto h-56 w-full">
-        <BarChart
-          data={data}
-          margin={{ top: 8, right: 4, left: -20, bottom: 0 }}
-        >
+        <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
           <CartesianGrid
             vertical={false}
             strokeDasharray="0"
@@ -48,7 +45,7 @@ export function InquiriesChart({
             allowDecimals={false}
             tickLine={false}
             axisLine={false}
-            width={40}
+            width={32}
           />
           <ChartTooltip
             cursor={{ fillOpacity: 0.08 }}

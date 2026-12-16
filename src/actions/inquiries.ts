@@ -8,7 +8,7 @@ import type { IdData } from "@/lib/sensitive"
 import type { InquiryStatus } from "@prisma/client"
 import type { ActionResult } from "./catalog"
 
-import { CAN, orderScope } from "@/lib/access"
+import { CAN, INTERNAL, orderScope } from "@/lib/access"
 import { audit, authenticateUser } from "@/lib/auth"
 import { db } from "@/lib/prisma"
 import { openAccount, openIdData } from "@/lib/sensitive"
@@ -231,6 +231,20 @@ export async function assignInquiry(input: unknown): Promise<ActionResult> {
   if (!user) return { ok: false, error: "forbidden" }
   const parsed = AssignSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "validation" }
+  // Only our own people look after an order
+  if (
+    parsed.data.assignedToId &&
+    !(await db.user.findFirst({
+      where: {
+        id: parsed.data.assignedToId,
+        role: { in: INTERNAL },
+        active: true,
+        deletedAt: null,
+      },
+      select: { id: true },
+    }))
+  )
+    return { ok: false, error: "validation" }
 
   await db.inquiry.update({
     where: { id: parsed.data.id },
