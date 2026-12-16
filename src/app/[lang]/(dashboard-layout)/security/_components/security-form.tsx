@@ -26,8 +26,9 @@ type Settings = {
   totpEnabled: boolean
   passkeyEnabled: boolean
   requireOwner: boolean
-  requireAdmin: boolean
   requireStaff: boolean
+  requireAgency: boolean
+  requireProcessor: boolean
 }
 
 function Row({
@@ -93,7 +94,8 @@ export function SecurityForm({
     setS((prev) => ({ ...prev, [k]: v }))
 
   const methodOn = s.twoFactorEnabled && (s.totpEnabled || s.passkeyEnabled)
-  const requiring = s.requireOwner || s.requireAdmin || s.requireStaff
+  const requiring =
+    s.requireOwner || s.requireStaff || s.requireAgency || s.requireProcessor
   const invalid = requiring && !methodOn
 
   return (
@@ -187,18 +189,25 @@ export function SecurityForm({
             warning={s.requireOwner ? t.ownerWarning : undefined}
           />
           <Row
-            id="req-admin"
-            label={t.requireAdmin}
-            checked={s.requireAdmin}
-            disabled={!methodOn}
-            onChange={set("requireAdmin")}
-          />
-          <Row
             id="req-staff"
             label={t.requireStaff}
             checked={s.requireStaff}
             disabled={!methodOn}
             onChange={set("requireStaff")}
+          />
+          <Row
+            id="req-agency"
+            label={t.requireAgency}
+            checked={s.requireAgency}
+            disabled={!methodOn}
+            onChange={set("requireAgency")}
+          />
+          <Row
+            id="req-processor"
+            label={t.requireProcessor}
+            checked={s.requireProcessor}
+            disabled={!methodOn}
+            onChange={set("requireProcessor")}
           />
         </CardContent>
         <CardFooter className="flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">

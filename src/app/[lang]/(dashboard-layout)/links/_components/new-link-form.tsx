@@ -1,6 +1,6 @@
 "use client"
 
-import { useTransition } from "react"
+import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { createLink } from "@/actions/links"
 import { useForm, useWatch } from "react-hook-form"
@@ -39,8 +39,15 @@ export function NewLinkForm({
   lang,
   t,
   plans,
+  canSend = true,
+  replacesId,
+  initial,
 }: {
   lang: string
+  /** Agencies can have sending links switched off: then only 录入订单 */
+  canSend?: boolean
+  replacesId?: string
+  initial?: Partial<Values>
   t: DictionaryType["links"] & {
     common: DictionaryType["common"]
     billing: DictionaryType["billing"]
@@ -58,8 +65,10 @@ export function NewLinkForm({
       phone: "",
       email: "",
       note: "",
+      ...initial,
     },
   })
+  const [entry, setEntry] = useState(!canSend)
   const c = form.control
   const type = useWatch({ control: c, name: "type" })
 
@@ -71,7 +80,11 @@ export function NewLinkForm({
           if (!values.planId)
             return form.setError("planId", { message: t.errPlan })
           start(async () => {
-            const r = await createLink(values)
+            const r = await createLink({
+              ...values,
+              selfEntry: entry,
+              replacesId,
+            })
             if (r.ok) {
               router.push(`/${lang}/links/${r.id}`)
               return
@@ -85,7 +98,11 @@ export function NewLinkForm({
                 ? t.errKey
                 : r.error === "no_site_url"
                   ? t.errSiteUrl
-                  : t.common.error
+                  : r.error === "no_links"
+                    ? t.errNoLinks
+                    : r.error === "not_returned"
+                      ? t.errNotReturned
+                      : t.common.error
             )
           })
         })}
@@ -157,8 +174,27 @@ export function NewLinkForm({
                 hint={t.emailHint}
               />
             </CardContent>
-            <CardFooter className="justify-end">
-              <ButtonLoading isLoading={pending}>{t.create}</ButtonLoading>
+            <CardFooter className="flex-wrap justify-end gap-2">
+              {/* 录入订单: open the same form and fill it in for the customer */}
+              <ButtonLoading
+                type="submit"
+                variant={canSend ? "outline" : "default"}
+                isLoading={pending && entry}
+                disabled={pending}
+                onClick={() => setEntry(true)}
+              >
+                {t.enterOrder}
+              </ButtonLoading>
+              {canSend && (
+                <ButtonLoading
+                  type="submit"
+                  isLoading={pending && !entry}
+                  disabled={pending}
+                  onClick={() => setEntry(false)}
+                >
+                  {t.create}
+                </ButtonLoading>
+              )}
             </CardFooter>
           </Card>
         </div>

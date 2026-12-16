@@ -3,8 +3,9 @@ import { notFound } from "next/navigation"
 import type { PromotionInput } from "@/schemas/catalog-schema"
 import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
+import type { PlanOption } from "../_components/plan-picker"
 
-import { toLocalInput } from "@/lib/format"
+import { money, pick, toLocalInput } from "@/lib/format"
 import { getDictionary } from "@/lib/get-dictionary"
 import { EDITOR_ROLES, guard } from "@/lib/guard"
 import { db } from "@/lib/prisma"
@@ -28,9 +29,65 @@ export default async function DealEditPage(props: {
   if (!isNew && !/^[0-9a-f-]{36}$/i.test(id)) notFound()
 
   const [deal, carriers] = await Promise.all([
-    isNew ? null : db.promotion.findUnique({ where: { id } }),
+    isNew
+      ? null
+      : db.promotion.findUnique({
+          where: { id },
+          include: {
+            mobilePlans: { select: { id: true } },
+            internetPlans: { select: { id: true } },
+          },
+        }),
     db.carrier.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
   ])
+  const notArchived = { status: { not: "ARCHIVED" as const } }
+  const [mobilePlans, internetPlans] = await Promise.all([
+    db.mobilePlan.findMany({
+      where: notArchived,
+      include: { carrier: true },
+      orderBy: [
+        { carrier: { sortOrder: "asc" } },
+        { sortOrder: "asc" },
+        { price: "asc" },
+      ],
+    }),
+    db.internetPlan.findMany({
+      where: notArchived,
+      include: { carrier: true },
+      orderBy: [
+        { carrier: { sortOrder: "asc" } },
+        { sortOrder: "asc" },
+        { price: "asc" },
+      ],
+    }),
+  ])
+  const perMonth = d.deals.perMonth
+  const plans: PlanOption[] = [
+    ...mobilePlans.map((p) => ({
+      id: p.id,
+      kind: "mobile" as const,
+      title: pick(p.titleEn, p.titleZh, lang),
+      detail: `${pick(p.dataEn, p.dataZh, lang)} · ${p.network}`,
+      price: `${money(Number(p.promoPrice ?? p.price), lang)}${perMonth}`,
+      amount: Number(p.promoPrice ?? p.price),
+      carrierId: p.carrierId,
+      carrierName: p.carrier.name,
+      color: p.carrier.brandColor,
+      published: p.status === "PUBLISHED" && p.carrier.active,
+    })),
+    ...internetPlans.map((p) => ({
+      id: p.id,
+      kind: "internet" as const,
+      title: pick(p.titleEn, p.titleZh, lang),
+      detail: `${p.downloadMbps >= 1000 ? `${p.downloadMbps / 1000} Gbps` : `${p.downloadMbps} Mbps`} · ${d.internetTech[p.technology] ?? p.technology}`,
+      price: `${money(Number(p.promoPrice ?? p.price), lang)}${perMonth}`,
+      amount: Number(p.promoPrice ?? p.price),
+      carrierId: p.carrierId,
+      carrierName: p.carrier.name,
+      color: p.carrier.brandColor,
+      published: p.status === "PUBLISHED" && p.carrier.active,
+    })),
+  ]
   if (!isNew && !deal) notFound()
 
   const initial: PromotionInput | undefined = deal
@@ -55,6 +112,12 @@ export default async function DealEditPage(props: {
         featured: deal.featured,
         status: deal.status,
         sortOrder: deal.sortOrder,
+        planMode:
+          deal.mobilePlans.length + deal.internetPlans.length > 0
+            ? "plans"
+            : "none",
+        mobilePlanIds: deal.mobilePlans.map((p) => p.id),
+        internetPlanIds: deal.internetPlans.map((p) => p.id),
       }
     : undefined
 
@@ -64,6 +127,7 @@ export default async function DealEditPage(props: {
         lang={lang}
         id={deal?.id}
         initial={initial}
+        plans={plans}
         carriers={carriers.map((c) => ({
           id: c.id,
           name: c.name,

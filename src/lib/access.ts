@@ -1,0 +1,136 @@
+import type { Actor } from "@/lib/auth"
+import type { Agency, Prisma, Role } from "@prisma/client"
+
+import { db } from "@/lib/prisma"
+
+/**
+ * Who may do what. One place, so pages, actions and the navigation agree.
+ *
+ * 超级管理员 OWNER · 员工 STAFF · 管理公司员工 DISPATCHER ·
+ * 代理公司管理员 AGENCY_ADMIN · 代理负责人 AGENCY_MEMBER · 订单处理员 PROCESSOR
+ */
+export const ROLES: Role[] = [
+  "OWNER",
+  "STAFF",
+  "DISPATCHER",
+  "AGENCY_ADMIN",
+  "AGENCY_MEMBER",
+  "PROCESSOR",
+]
+
+export const INTERNAL: Role[] = ["OWNER", "STAFF", "DISPATCHER"]
+export const AGENCY: Role[] = ["AGENCY_ADMIN", "AGENCY_MEMBER"]
+
+export const CAN = {
+  /** Every order, no matter who brought it */
+  seeAllOrders: INTERNAL,
+  /** Create customer links / enter orders */
+  placeOrders: ["OWNER", "STAFF", "AGENCY_ADMIN", "AGENCY_MEMBER"],
+  /** Review and send to a carrier; recall; handle returned orders */
+  dispatch: ["OWNER", "DISPATCHER"],
+  /** Start, record the result, return for corrections */
+  process: ["OWNER", "PROCESSOR"],
+  /** Cancel / mark spam / reopen, assign, internal notes */
+  manageOrders: ["OWNER", "STAFF", "DISPATCHER"],
+  /** ID, card and account numbers (each look is logged) */
+  revealSensitive: ["OWNER", "STAFF", "DISPATCHER", "PROCESSOR"],
+  deleteOrders: ["OWNER"],
+  editCatalog: ["OWNER", "STAFF"],
+  /** Create / disable agencies and their first admin */
+  createAgencies: ["OWNER"],
+  /** Carriers it may sell, links, result numbers, our mailbox */
+  editAgencyPermissions: ["OWNER", "STAFF"],
+  /** Own company's members and mailbox */
+  manageOwnAgency: ["AGENCY_ADMIN"],
+  manageUsers: ["OWNER"],
+  siteSettings: ["OWNER"],
+  auditLog: ["OWNER"],
+} satisfies Record<string, Role[]>
+
+export type Ability = keyof typeof CAN
+
+export function can(role: Role, ability: Ability) {
+  return (CAN[ability] as Role[]).includes(role)
+}
+
+export const isAgency = (role: Role) => AGENCY.includes(role)
+
+/** Statuses a processor works with (dispatched to their brands) */
+export const PROCESSOR_STATUSES = [
+  "DISPATCHED",
+  "PROCESSING",
+  "SUCCEEDED",
+  "FAILED",
+] as const
+
+/** Which orders this person may see */
+export function orderScope(
+  a: Pick<Actor, "role" | "agencyId" | "carrierIds">
+): Prisma.InquiryWhereInput {
+  if (can(a.role, "seeAllOrders")) return {}
+  if (isAgency(a.role)) return { agencyId: a.agencyId ?? "__none__" }
+  if (a.role === "PROCESSOR")
+    return {
+      dispatchCarrierId: { in: a.carrierIds },
+      status: { in: [...PROCESSOR_STATUSES] },
+    }
+  return { id: "__none__" }
+}
+
+/** Which customer links this person may see */
+export function linkScope(
+  a: Pick<Actor, "role" | "agencyId">
+): Prisma.InquiryLinkWhereInput {
+  if (can(a.role, "seeAllOrders")) return {}
+  if (isAgency(a.role)) return { agencyId: a.agencyId ?? "__none__" }
+  return { id: "__none__" }
+}
+
+/** Closed statuses start the 30-day clock for deleting ID & card numbers */
+export const CLOSED_STATUSES = [
+  "SUCCEEDED",
+  "FAILED",
+  "CANCELLED",
+  "SPAM",
+] as const
+
+/**
+ * Super admins manage every account. An agency admin manages the reps of
+ * their own agency (代理公司管理员给本公司代理负责人开账号).
+ */
+export function managesUser(
+  me: Pick<Actor, "role" | "agencyId">,
+  target: { role: Role; agencyId: string | null }
+) {
+  if (me.role === "OWNER") return true
+  return (
+    me.role === "AGENCY_ADMIN" &&
+    target.role === "AGENCY_MEMBER" &&
+    !!me.agencyId &&
+    target.agencyId === me.agencyId
+  )
+}
+
+/** May this agency sell this carrier's plans? */
+export async function agencySells(
+  agency: Pick<Agency, "id" | "allCarriers">,
+  carrierId: string
+) {
+  if (agency.allCarriers) return true
+  const hit = await db.agency.count({
+    where: { id: agency.id, carriers: { some: { id: carrierId } } },
+  })
+  return hit > 0
+}
+
+/** Carrier IDs an agency may sell (null = all) */
+export async function agencyCarrierIds(
+  agency: Pick<Agency, "id" | "allCarriers">
+) {
+  if (agency.allCarriers) return null
+  const rows = await db.agency.findUnique({
+    where: { id: agency.id },
+    select: { carriers: { select: { id: true } } },
+  })
+  return rows?.carriers.map((c) => c.id) ?? []
+}

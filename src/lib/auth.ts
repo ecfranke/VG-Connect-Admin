@@ -20,16 +20,31 @@ export async function authenticateUser(allowedRoles?: Role[]) {
   const session = await getSession()
   if (!session?.user?.id) throw new Error("Unauthorized")
 
-  const user = await db.user.findUnique({
+  const row = await db.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, name: true, email: true, role: true, active: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      active: true,
+      agencyId: true,
+      agency: true,
+      carriers: { select: { id: true } },
+    },
   })
-  if (!user || !user.active) throw new Error("Unauthorized")
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
+  // A disabled agency locks out all of its accounts right away
+  if (!row || !row.active || (row.agency && !row.agency.active))
+    throw new Error("Unauthorized")
+  if (allowedRoles && !allowedRoles.includes(row.role)) {
     throw new Error("Forbidden")
   }
-  return user
+  const { carriers, ...user } = row
+  /** Processors: the carrier brands they handle */
+  return { ...user, carrierIds: carriers.map((c) => c.id) }
 }
+
+export type Actor = Awaited<ReturnType<typeof authenticateUser>>
 
 export async function audit(
   userId: string | null,

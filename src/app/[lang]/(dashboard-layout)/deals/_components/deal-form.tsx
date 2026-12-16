@@ -6,7 +6,9 @@ import { useForm } from "react-hook-form"
 
 import type { PromotionInput } from "@/schemas/catalog-schema"
 import type { LocaleType } from "@/types"
+import type { PlanOption } from "./plan-picker"
 
+import { money } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -21,6 +23,7 @@ import {
 import { PlanFormShell } from "@/components/admin/plan-form-shell"
 import { CarrierDot } from "@/components/admin/status-badge"
 import { useAction } from "@/components/admin/use-action"
+import { PlanPicker, eligiblePlans } from "./plan-picker"
 
 type Dict = {
   deals: Record<string, string>
@@ -50,6 +53,9 @@ const EMPTY: PromotionInput = {
   featured: false,
   status: "DRAFT",
   sortOrder: 0,
+  planMode: "none",
+  mobilePlanIds: [],
+  internetPlanIds: [],
 }
 
 /** Datetime-local values are Toronto time; send them with the right offset. */
@@ -71,12 +77,14 @@ export function DealForm({
   id,
   initial,
   carriers,
+  plans,
   d,
 }: {
   lang: LocaleType
   id?: string
   initial?: PromotionInput
   carriers: { id: string; name: string; color: string }[]
+  plans: PlanOption[]
   d: Dict
 }) {
   const router = useRouter()
@@ -94,9 +102,38 @@ export function DealForm({
   const highlight =
     form.watch(lang === "zh" ? "highlightZh" : "highlightEn") ||
     form.watch("highlightEn")
-  const highlightNote =
+  const typedNote =
     form.watch(lang === "zh" ? "highlightNoteZh" : "highlightNoteEn") ||
     form.watch("highlightNoteEn")
+  // Same rule as the site: no big text + linked plans = show the plan price
+  const [planMode, category, carrierId, mIds, iIds] = form.watch([
+    "planMode",
+    "category",
+    "carrierId",
+    "mobilePlanIds",
+    "internetPlanIds",
+  ])
+  const picked = new Set([...(mIds ?? []), ...(iIds ?? [])])
+  const linked =
+    planMode === "plans"
+      ? eligiblePlans(plans, category, carrierId).filter(
+          (p) => p.published && picked.has(p.id)
+        )
+      : []
+  const auto =
+    !highlight && linked.length > 0
+      ? {
+          big:
+            linked.length > 1
+              ? `${t.fromPrefix}${money(Math.min(...linked.map((p) => p.amount)), lang)}${t.fromSuffix}`
+              : linked[0].price,
+          note:
+            linked.length > 1
+              ? t.planCount.replace("{n}", String(linked.length))
+              : linked[0].detail,
+        }
+      : undefined
+  const highlightNote = auto ? auto.note : typedNote
 
   return (
     <Form {...form}>
@@ -104,11 +141,23 @@ export function DealForm({
         id="deal-form"
         noValidate
         className="grid gap-6"
-        onSubmit={form.handleSubmit((values) =>
-          execute(
+        onSubmit={form.handleSubmit((values) => {
+          // Drop plans hidden by the current category / carrier
+          const ok = new Set(
+            eligiblePlans(plans, values.category, values.carrierId).map(
+              (p) => p.id
+            )
+          )
+          return execute(
             () =>
               savePromotion({
                 ...values,
+                mobilePlanIds: (values.mobilePlanIds ?? []).filter((x) =>
+                  ok.has(x)
+                ),
+                internetPlanIds: (values.internetPlanIds ?? []).filter((x) =>
+                  ok.has(x)
+                ),
                 id,
                 startsAt: torontoToIso(values.startsAt),
                 endsAt: torontoToIso(values.endsAt),
@@ -121,7 +170,7 @@ export function DealForm({
               },
             }
           )
-        )}
+        })}
       >
         <PlanFormShell
           backHref={back}
@@ -218,6 +267,20 @@ export function DealForm({
               ),
             },
             {
+              title: t.signupMode,
+              body: (
+                <PlanPicker
+                  form={form}
+                  plans={plans}
+                  t={t}
+                  kinds={{
+                    mobile: t.categoryMobile,
+                    internet: t.categoryInternet,
+                  }}
+                />
+              ),
+            },
+            {
               title: t.schedule,
               body: (
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -297,9 +360,9 @@ export function DealForm({
                 {subtitle && (
                   <p className="mt-1 text-sm opacity-80">{subtitle}</p>
                 )}
-                {highlight && (
+                {(highlight || auto) && (
                   <p className="mt-6 text-4xl font-semibold tracking-tight">
-                    {highlight}
+                    {highlight || auto?.big}
                   </p>
                 )}
                 {highlightNote && (

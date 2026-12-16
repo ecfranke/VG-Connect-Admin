@@ -9,13 +9,18 @@ const tone: Record<string, string> = {
   ARCHIVED: "bg-muted text-muted-foreground border-border line-through",
   // Inquiry status
   NEW: "bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-900",
-  CONTACTED:
-    "bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-900",
-  QUALIFIED:
+  DISPATCHED:
     "bg-violet-50 text-violet-800 border-violet-200 dark:bg-violet-950 dark:text-violet-300 dark:border-violet-900",
-  WON: "bg-green-50 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-900",
-  LOST: "bg-muted text-muted-foreground border-border",
-  SPAM: "bg-red-50 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-900",
+  PROCESSING:
+    "bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-900",
+  SUCCEEDED:
+    "bg-green-50 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-900",
+  FAILED:
+    "bg-red-50 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-900",
+  RETURNED:
+    "bg-orange-50 text-orange-900 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-900",
+  CANCELLED: "bg-muted text-muted-foreground border-border",
+  SPAM: "bg-muted text-muted-foreground border-border line-through",
   ACTIVE:
     "bg-green-50 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-900",
   INACTIVE: "bg-muted text-muted-foreground border-border",

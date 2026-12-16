@@ -8,6 +8,7 @@ import { z } from "zod"
 import type { RegistrationResponseJSON } from "@simplewebauthn/server"
 import type { ActionResult } from "./catalog"
 
+import { managesUser } from "@/lib/access"
 import { audit, authenticateUser } from "@/lib/auth"
 import {
   allowedMethods,
@@ -33,12 +34,18 @@ const SettingsSchema = z
     totpEnabled: z.boolean(),
     passkeyEnabled: z.boolean(),
     requireOwner: z.boolean(),
-    requireAdmin: z.boolean(),
     requireStaff: z.boolean(),
+    requireAgency: z.boolean(),
+    requireProcessor: z.boolean(),
   })
   .refine(
     (v) =>
-      !(v.requireOwner || v.requireAdmin || v.requireStaff) ||
+      !(
+        v.requireOwner ||
+        v.requireStaff ||
+        v.requireAgency ||
+        v.requireProcessor
+      ) ||
       (v.twoFactorEnabled && (v.totpEnabled || v.passkeyEnabled)),
     { message: "needs_method" }
   )
@@ -61,15 +68,21 @@ export async function saveSecuritySettings(
   return { ok: true }
 }
 
-/* ── Owner: reset someone's two-step verification ───────────────────────── */
+/* ── Reset someone's two-step verification (super admin; agency admin for
+   their own reps) ───────────────────────────────────────────────────────── */
 
 export async function resetUserTwoFactor(
   userId: unknown
 ): Promise<ActionResult> {
-  const me = await authenticateUser(["OWNER"]).catch(() => null)
+  const me = await authenticateUser(["OWNER", "AGENCY_ADMIN"]).catch(() => null)
   if (!me) return { ok: false, error: "forbidden" }
   const id = z.string().uuid().safeParse(userId)
   if (!id.success) return { ok: false, error: "validation" }
+  const who = await db.user.findUnique({
+    where: { id: id.data },
+    select: { id: true, role: true, agencyId: true },
+  })
+  if (!who || !managesUser(me, who)) return { ok: false, error: "forbidden" }
 
   await db.$transaction([
     db.passkey.deleteMany({ where: { userId: id.data } }),

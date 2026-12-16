@@ -35,8 +35,9 @@ export default async function SecurityPage(props: {
           totpEnabled: s.totpEnabled,
           passkeyEnabled: s.passkeyEnabled,
           requireOwner: s.requireOwner,
-          requireAdmin: s.requireAdmin,
           requireStaff: s.requireStaff,
+          requireAgency: s.requireAgency,
+          requireProcessor: s.requireProcessor,
         }}
       />
     </PageBody>

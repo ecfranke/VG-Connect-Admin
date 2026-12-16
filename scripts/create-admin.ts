@@ -31,7 +31,7 @@ async function main() {
   const name = arg("name")?.trim() || "Owner"
   const role = (arg("role")?.toUpperCase() ?? "OWNER") as
     | "OWNER"
-    | "ADMIN"
+    | "DISPATCHER"
     | "STAFF"
   let password = arg("password")
 
@@ -41,8 +41,9 @@ async function main() {
     )
     process.exit(1)
   }
-  if (!["OWNER", "ADMIN", "STAFF"].includes(role)) {
-    console.error("--role must be OWNER, ADMIN or STAFF")
+  // Agency accounts and processors need an agency / brands: create those in the admin
+  if (!["OWNER", "STAFF", "DISPATCHER"].includes(role)) {
+    console.error("--role must be OWNER, STAFF or DISPATCHER")
     process.exit(1)
   }
   const generated = !password

@@ -10,10 +10,14 @@ generator client {
   provider = "prisma-client-js"
 }
 
+/// 超级管理员 / 员工 / 管理公司员工 / 代理公司管理员 / 代理负责人 / 订单处理员
 enum Role {
   OWNER
-  ADMIN
   STAFF
+  DISPATCHER
+  AGENCY_ADMIN
+  AGENCY_MEMBER
+  PROCESSOR
 }
 
 enum PublishStatus {
@@ -50,12 +54,17 @@ enum InquiryType {
   GENERAL
 }
 
+/// New (waiting to be dispatched) → Dispatched to a carrier → Processing →
+/// Succeeded / Failed. A processor can return it for corrected details;
+/// the replacement form puts it back to New.
 enum InquiryStatus {
   NEW
-  CONTACTED
-  QUALIFIED
-  WON
-  LOST
+  DISPATCHED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  RETURNED
+  CANCELLED
   SPAM
 }
 
@@ -82,6 +91,48 @@ model User {
   auditLogs    AuditLog[]
   passkeys     Passkey[]
   inquiryLinks InquiryLink[]
+
+  /// Agency accounts (AGENCY_ADMIN / AGENCY_MEMBER) belong to one agency
+  agencyId        String?
+  agency          Agency?        @relation(fields: [agencyId], references: [id], onDelete: Restrict)
+  /// Processors: the carrier brands whose orders they handle
+  carriers        Carrier[]      @relation("ProcessorCarriers")
+  placedInquiries Inquiry[]      @relation("PlacedInquiries")
+  processed       Inquiry[]      @relation("ProcessedInquiries")
+  inquiryEvents   InquiryEvent[]
+
+  @@index([agencyId])
+}
+
+/// 代理公司: a sub-agent that collects orders into our system
+model Agency {
+  id                  String    @id @default(uuid())
+  name                String
+  /// Off = nobody at this agency can sign in
+  active              Boolean   @default(true)
+  /// Which carriers it may sell (allCarriers = every carrier)
+  allCarriers         Boolean   @default(true)
+  carriers            Carrier[] @relation("AgencyCarriers")
+  canSendLinks        Boolean   @default(true)
+  /// May see the new number / account number in a processor's result
+  canSeeResultNumbers Boolean   @default(true)
+  /// May send customer emails through our mailbox when it has none of its own
+  canUseOurMailer     Boolean   @default(false)
+  /// Its own outgoing email (same fields as SiteSetting)
+  smtpProvider        String?
+  smtpHost            String?
+  smtpPort            Int?
+  smtpSecure          Boolean   @default(false)
+  smtpUser            String?
+  smtpPassEnc         String?
+  smtpFromName        String?
+  smtpFrom            String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  users     User[]
+  inquiries Inquiry[]
+  links     InquiryLink[]
 }
 
 /// WebAuthn passkey used as a second factor
@@ -111,8 +162,11 @@ model SecuritySetting {
   totpEnabled         Boolean  @default(false)
   passkeyEnabled      Boolean  @default(false)
   requireOwner        Boolean  @default(false)
-  requireAdmin        Boolean  @default(false)
+  /// Our staff and dispatchers
   requireStaff        Boolean  @default(false)
+  /// Agency admins and members
+  requireAgency       Boolean  @default(false)
+  requireProcessor    Boolean  @default(false)
   /// 10 failed sign-ins from one IP within 15 minutes → that IP waits 15 minutes
   ipLoginLimitEnabled Boolean  @default(false)
   updatedAt           DateTime @updatedAt
@@ -166,6 +220,9 @@ model Carrier {
   mobilePlans   MobilePlan[]
   internetPlans InternetPlan[]
   promotions    Promotion[]
+  agencies      Agency[]       @relation("AgencyCarriers")
+  processors    User[]         @relation("ProcessorCarriers")
+  dispatched    Inquiry[]
 }
 
 model MobilePlan {
@@ -199,6 +256,9 @@ model MobilePlan {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
+  /// Deals that point customers at this plan
+  promotions Promotion[] @relation("PromotionMobilePlans")
+
   @@index([status, featured])
   @@index([carrierId])
 }
@@ -231,6 +291,9 @@ model InternetPlan {
   sortOrder      Int           @default(0)
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
+
+  /// Deals that point customers at this plan
+  promotions Promotion[] @relation("PromotionInternetPlans")
 
   @@index([status, featured])
   @@index([carrierId])
@@ -266,6 +329,11 @@ model Promotion {
   sortOrder       Int           @default(0)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
+
+  /// When set, the deal's button is "Get started" with one of these plans;
+  /// when empty (or none are published) it's a standalone "ask about this deal"
+  mobilePlans   MobilePlan[]   @relation("PromotionMobilePlans")
+  internetPlans InternetPlan[] @relation("PromotionInternetPlans")
 
   @@index([status, featured])
 }
@@ -351,12 +419,35 @@ model Inquiry {
   /// Link inquiries: the full terms text the customer agreed to, and when
   termsText         String?
   termsAcceptedAt   DateTime?
+  /// The agency that brought the order (null = our own / the public site)
+  agencyId          String?
+  agency            Agency?       @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+  /// Who created the link or entered the order
+  placedById        String?
+  placedBy          User?         @relation("PlacedInquiries", fields: [placedById], references: [id], onDelete: SetNull)
+  /// The carrier brand it was dispatched to
+  dispatchCarrierId String?
+  dispatchCarrier   Carrier?      @relation(fields: [dispatchCarrierId], references: [id], onDelete: SetNull)
+  dispatchedAt      DateTime?
+  /// The processor who took it
+  processorId       String?
+  processor         User?         @relation("ProcessedInquiries", fields: [processorId], references: [id], onDelete: SetNull)
+  /// Processor's result (回单)
+  resultPhone       String?
+  resultAccount     String?
+  resultNote        String?
+  resultAt          DateTime?
+  /// Why the processor returned it
+  returnReason      String?
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
-  notes InquiryNote[]
-  link  InquiryLink?
+  notes  InquiryNote[]
+  links  InquiryLink[]
+  events InquiryEvent[]
 
+  @@index([agencyId, createdAt])
+  @@index([dispatchCarrierId, status])
   @@index([status, createdAt])
   @@index([ipHash, createdAt])
   @@index([closedAt])
@@ -390,10 +481,37 @@ model InquiryLink {
   revokedAt   DateTime?
   emailedTo   String?
   emailedAt   DateTime?
-  inquiryId   String?     @unique
+  /// The order it produced (or replaced, see replacesId)
+  inquiryId   String?
   inquiry     Inquiry?    @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
+  /// Agency link: the order belongs to this agency
+  agencyId    String?
+  agency      Agency?     @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+  /// Staff / agency filling in the form themselves (录入订单 · 代填)
+  selfEntry   Boolean     @default(false)
+  /// Replacement for a returned order: submitting replaces that order's details
+  replacesId  String?
 
   @@index([createdAt])
+  @@index([agencyId, createdAt])
+  @@index([inquiryId])
+}
+
+/// What happened to an order, shown as a timeline to everyone who can see it
+model InquiryEvent {
+  id        String   @id @default(uuid())
+  inquiryId String
+  inquiry   Inquiry  @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  /// PLACED | DISPATCHED | RECALLED | PROCESSING | SUCCEEDED | FAILED |
+  /// RETURNED | REPLACED | CANCELLED | SPAM | REOPENED
+  type      String
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  /// Short text that goes with it (carrier name, return reason …)
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([inquiryId, createdAt])
 }
 
 model InquiryNote {

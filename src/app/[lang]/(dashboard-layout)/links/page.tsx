@@ -4,6 +4,7 @@ import { Plus } from "lucide-react"
 import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
+import { CAN, linkScope } from "@/lib/access"
 import { getDictionary } from "@/lib/get-dictionary"
 import { guard } from "@/lib/guard"
 import { linkStatus } from "@/lib/links"
@@ -32,10 +33,12 @@ export default async function LinksPage(props: {
 }) {
   const lang = (await props.params).lang as LocaleType
   const d = await getDictionary(lang)
-  if (!(await guard())) return <Forbidden locale={lang} />
+  const me = await guard(CAN.placeOrders)
+  if (!me) return <Forbidden locale={lang} />
   const t = d.links
 
   const links = await db.inquiryLink.findMany({
+    where: linkScope(me),
     orderBy: { createdAt: "desc" },
     take: 100,
     include: {

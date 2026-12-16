@@ -87,13 +87,17 @@ export async function startLogin(input: unknown): Promise<LoginStep> {
   if (!parsed.success) return { ok: false, error: "invalid" }
 
   const email = parsed.data.email.toLowerCase().trim()
-  const user = await db.user.findUnique({ where: { email } })
+  const user = await db.user.findUnique({
+    where: { email },
+    include: { agency: { select: { active: true } } },
+  })
   const passwordOk = await bcrypt.compare(
     parsed.data.password,
     user?.passwordHash ?? DUMMY_HASH
   )
 
-  if (!user || !user.active) {
+  // A disabled agency locks out all of its accounts
+  if (!user || !user.active || (user.agency && !user.agency.active)) {
     await recordAttempt(ipHash, false)
     return { ok: false, error: "invalid" }
   }

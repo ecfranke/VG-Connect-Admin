@@ -4,6 +4,7 @@ import { ChevronLeft } from "lucide-react"
 import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
+import { CAN, agencyCarrierIds } from "@/lib/access"
 import { getDictionary } from "@/lib/get-dictionary"
 import { guard } from "@/lib/guard"
 import { db } from "@/lib/prisma"
@@ -17,24 +18,44 @@ export const dynamic = "force-dynamic"
 
 export default async function NewLinkPage(props: {
   params: Promise<{ lang: string }>
+  searchParams: Promise<{ replaces?: string }>
 }) {
   const lang = (await props.params).lang as LocaleType
+  const sp = await props.searchParams
   const d = await getDictionary(lang)
-  if (!(await guard())) return <Forbidden locale={lang} />
+  const me = await guard(CAN.placeOrders)
+  if (!me) return <Forbidden locale={lang} />
 
+  // Agencies only see the carriers they may sell
+  const carrierIds = me.agency ? await agencyCarrierIds(me.agency) : null
+  const where = {
+    status: "PUBLISHED" as const,
+    ...(carrierIds ? { carrierId: { in: carrierIds } } : {}),
+  }
   const order = [{ sortOrder: "asc" as const }, { price: "asc" as const }]
-  const [mobile, internet] = await Promise.all([
+  const [mobile, internet, returned] = await Promise.all([
     db.mobilePlan.findMany({
-      where: { status: "PUBLISHED" },
+      where,
       include: { carrier: true },
       orderBy: order,
     }),
     db.internetPlan.findMany({
-      where: { status: "PUBLISHED" },
+      where,
       include: { carrier: true },
       orderBy: order,
     }),
+    // Filling in a returned order again: only whoever placed it
+    sp.replaces && /^[0-9a-f-]{36}$/i.test(sp.replaces)
+      ? db.inquiry.findFirst({
+          where: {
+            id: sp.replaces,
+            status: "RETURNED",
+            agencyId: me.agencyId ?? null,
+          },
+        })
+      : null,
   ])
+  const canSend = !me.agency || me.agency.canSendLinks
   const label = (p: {
     titleEn: string
     titleZh: string | null
@@ -45,8 +66,14 @@ export default async function NewLinkPage(props: {
   return (
     <PageBody>
       <PageHeader
-        title={d.links.new}
-        subtitle={d.links.newSubtitle}
+        title={returned ? d.links.replaceTitle : d.links.new}
+        subtitle={
+          returned
+            ? d.links.replaceSubtitle.replace("{ref}", returned.reference)
+            : canSend
+              ? d.links.newSubtitle
+              : d.links.newSubtitleEntry
+        }
         back={
           <Link
             href={`/${lang}/links`}
@@ -57,8 +84,31 @@ export default async function NewLinkPage(props: {
           </Link>
         }
       />
+      {returned?.returnReason && (
+        <p
+          role="status"
+          className="rounded-lg border border-orange-200 bg-orange-50 p-4 text-sm whitespace-pre-wrap dark:border-orange-900 dark:bg-orange-950"
+        >
+          <span className="font-medium">{d.orders.returnReason}</span>
+          {"\n"}
+          {returned.returnReason}
+        </p>
+      )}
       <NewLinkForm
         lang={lang}
+        canSend={canSend}
+        replacesId={returned?.id}
+        initial={
+          returned
+            ? {
+                type: returned.type === "INTERNET" ? "INTERNET" : "MOBILE",
+                planId: returned.planId ?? "",
+                name: returned.name,
+                phone: returned.phone,
+                email: returned.email ?? "",
+              }
+            : undefined
+        }
         t={{ ...d.links, common: d.common, billing: d.billing }}
         plans={{
           MOBILE: mobile.map((p) => ({

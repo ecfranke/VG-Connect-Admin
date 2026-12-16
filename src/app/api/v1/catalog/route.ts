@@ -47,6 +47,10 @@ export async function GET(req: Request) {
           ],
         },
         orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+        include: {
+          mobilePlans: { select: { id: true } },
+          internetPlans: { select: { id: true } },
+        },
       }),
       db.store.findMany({
         where: { active: true },
@@ -74,7 +78,12 @@ export async function GET(req: Request) {
       price: num(p.price),
       promoPrice: num(p.promoPrice),
     })),
-    promotions: promotions.map(strip),
+    // Linked plan IDs; the site only uses the ones in the published lists above
+    promotions: promotions.map(({ mobilePlans, internetPlans, ...p }) => ({
+      ...strip(p),
+      mobilePlanIds: mobilePlans.map((x) => x.id),
+      internetPlanIds: internetPlans.map((x) => x.id),
+    })),
     stores: stores.map(strip),
   })
 }

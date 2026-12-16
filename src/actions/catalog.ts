@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
+import type { Role } from "@prisma/client"
+
 import {
   CarrierSchema,
   InternetPlanSchema,
@@ -12,6 +14,7 @@ import {
   StoreSchema,
 } from "@/schemas/catalog-schema"
 
+import { CAN } from "@/lib/access"
 import { audit, authenticateUser } from "@/lib/auth"
 import { db } from "@/lib/prisma"
 import { revalidateWeb } from "@/lib/revalidate-web"
@@ -20,16 +23,15 @@ export type ActionResult =
   | { ok: true; id?: string }
   | { ok: false; error: string; fields?: Record<string, string[]> }
 
-const EDITORS = ["OWNER", "ADMIN"] as const
-
 async function run<T extends z.ZodTypeAny>(
   schema: T,
   input: unknown,
-  fn: (data: z.output<T>, userId: string) => Promise<string | undefined>
+  fn: (data: z.output<T>, userId: string) => Promise<string | undefined>,
+  roles: Role[] = CAN.editCatalog
 ): Promise<ActionResult> {
   let userId: string
   try {
-    userId = (await authenticateUser([...EDITORS])).id
+    userId = (await authenticateUser(roles)).id
   } catch {
     return { ok: false, error: "forbidden" }
   }
@@ -129,16 +131,45 @@ export async function deleteCatalogItem(input: unknown) {
 /* ── Deals ────────────────────────────────────────────────────────────── */
 
 export async function savePromotion(input: unknown) {
-  return run(PromotionSchema, input, async ({ id, ...data }, userId) => {
-    const row = id
-      ? await db.promotion.update({ where: { id }, data })
-      : await db.promotion.create({ data })
-    await audit(userId, id ? "update" : "create", "Promotion", row.id, {
-      title: row.titleEn,
-      status: row.status,
-    })
-    return row.id
-  })
+  return run(
+    PromotionSchema,
+    input,
+    async ({ id, mobilePlanIds, internetPlanIds, ...data }, userId) => {
+      // Ignore IDs that no longer exist (deleted while the form was open)
+      const [mobile, internet] = await Promise.all([
+        db.mobilePlan.findMany({
+          where: { id: { in: mobilePlanIds } },
+          select: { id: true },
+        }),
+        db.internetPlan.findMany({
+          where: { id: { in: internetPlanIds } },
+          select: { id: true },
+        }),
+      ])
+      const links = {
+        mobilePlans: { set: mobile },
+        internetPlans: { set: internet },
+      }
+      const row = id
+        ? await db.promotion.update({
+            where: { id },
+            data: { ...data, ...links },
+          })
+        : await db.promotion.create({
+            data: {
+              ...data,
+              mobilePlans: { connect: mobile },
+              internetPlans: { connect: internet },
+            },
+          })
+      await audit(userId, id ? "update" : "create", "Promotion", row.id, {
+        title: row.titleEn,
+        status: row.status,
+        plans: mobile.length + internet.length,
+      })
+      return row.id
+    }
+  )
 }
 
 /* ── Stores ───────────────────────────────────────────────────────────── */
@@ -158,13 +189,18 @@ export async function saveStore(input: unknown) {
 /* ── Site settings ────────────────────────────────────────────────────── */
 
 export async function saveSiteSettings(input: unknown) {
-  return run(SiteSettingSchema, input, async (data, userId) => {
-    await db.siteSetting.upsert({
-      where: { id: "site" },
-      create: { id: "site", ...data },
-      update: data,
-    })
-    await audit(userId, "update", "SiteSetting", "site")
-    return "site"
-  })
+  return run(
+    SiteSettingSchema,
+    input,
+    async (data, userId) => {
+      await db.siteSetting.upsert({
+        where: { id: "site" },
+        create: { id: "site", ...data },
+        update: data,
+      })
+      await audit(userId, "update", "SiteSetting", "site")
+      return "site"
+    },
+    CAN.siteSettings
+  )
 }

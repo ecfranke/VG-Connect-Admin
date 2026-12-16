@@ -4,6 +4,7 @@ import type { LocaleType } from "@/types"
 import type { InquiryStatus, Prisma } from "@prisma/client"
 import type { Metadata } from "next"
 
+import { PROCESSOR_STATUSES, can, orderScope } from "@/lib/access"
 import { dateTime, phone } from "@/lib/format"
 import { getDictionary } from "@/lib/get-dictionary"
 import { guard } from "@/lib/guard"
@@ -36,12 +37,14 @@ import { StatusBadge } from "@/components/admin/status-badge"
 export const metadata: Metadata = { title: "Inquiries" }
 export const dynamic = "force-dynamic"
 
-const STATUSES: InquiryStatus[] = [
+const ALL: InquiryStatus[] = [
   "NEW",
-  "CONTACTED",
-  "QUALIFIED",
-  "WON",
-  "LOST",
+  "DISPATCHED",
+  "PROCESSING",
+  "RETURNED",
+  "SUCCEEDED",
+  "FAILED",
+  "CANCELLED",
   "SPAM",
 ]
 const PAGE_SIZE = 25
@@ -55,7 +58,15 @@ export default async function InquiriesPage(props: {
   const d = await getDictionary(lang)
   const me = await guard()
   if (!me) return <Forbidden locale={lang} />
-  const canDelete = me.role === "OWNER"
+  const canDelete = can(me.role, "deleteOrders")
+  const internal = can(me.role, "seeAllOrders")
+  // Status chips each role works with
+  const STATUSES: InquiryStatus[] =
+    me.role === "PROCESSOR"
+      ? [...PROCESSOR_STATUSES]
+      : internal
+        ? ALL
+        : ALL.filter((s) => s !== "SPAM")
   const deleteText = {
     ...d.inquiries.remove,
     error: d.common.error,
@@ -68,8 +79,9 @@ export default async function InquiriesPage(props: {
   const q = (sp.q ?? "").trim().slice(0, 100)
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1)
 
-  const where: Prisma.InquiryWhereInput = {
-    ...(status ? { status } : { status: { not: "SPAM" } }),
+  const scope = orderScope(me)
+  const filters: Prisma.InquiryWhereInput = {
+    ...(status ? { status } : internal ? { status: { not: "SPAM" } } : {}),
     ...(q
       ? {
           OR: [
@@ -82,16 +94,25 @@ export default async function InquiriesPage(props: {
         }
       : {}),
   }
+  const where: Prisma.InquiryWhereInput = { AND: [scope, filters] }
 
   const [rows, total, counts] = await Promise.all([
     db.inquiry.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      include: {
+        agency: { select: { name: true } },
+        dispatchCarrier: { select: { name: true } },
+      },
+      // Processors work oldest dispatched first
+      orderBy:
+        me.role === "PROCESSOR"
+          ? [{ dispatchedAt: "asc" }]
+          : { createdAt: "desc" },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),
     db.inquiry.count({ where }),
-    db.inquiry.groupBy({ by: ["status"], _count: true }),
+    db.inquiry.groupBy({ by: ["status"], where: scope, _count: true }),
   ])
   const countOf = (s: InquiryStatus) =>
     counts.find((c) => c.status === s)?._count ?? 0
@@ -112,7 +133,16 @@ export default async function InquiriesPage(props: {
 
   return (
     <PageBody>
-      <PageHeader title={d.inquiries.title} subtitle={d.inquiries.subtitle} />
+      <PageHeader
+        title={d.inquiries.title}
+        subtitle={
+          me.role === "PROCESSOR"
+            ? d.inquiries.subtitleProcessor
+            : internal
+              ? d.inquiries.subtitle
+              : d.inquiries.subtitleAgency
+        }
+      />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <nav aria-label={d.common.status} className="flex flex-wrap gap-1.5">
@@ -174,6 +204,7 @@ export default async function InquiriesPage(props: {
                   ),
                   meta: [
                     ...(needsCheck(r.idMasked) ? [d.idData.needsCheck] : []),
+                    ...(internal ? [r.agency?.name ?? d.inquiries.direct] : []),
                     phone(r.phone),
                     r.planTitle ?? d.inquiryType[r.type],
                     dateTime(r.createdAt, lang),
@@ -195,6 +226,7 @@ export default async function InquiriesPage(props: {
                       <TableHead className={canDelete ? "" : "ps-6"}>
                         {d.inquiries.customer}
                       </TableHead>
+                      {internal && <TableHead>{d.inquiries.agency}</TableHead>}
                       <TableHead>{d.inquiries.type}</TableHead>
                       <TableHead>{d.inquiries.plan}</TableHead>
                       <TableHead>{d.common.status}</TableHead>
@@ -236,12 +268,19 @@ export default async function InquiriesPage(props: {
                             {phone(r.phone)}
                           </div>
                         </TableCell>
+                        {internal && (
+                          <TableCell
+                            className={r.agency ? "" : "text-muted-foreground"}
+                          >
+                            {r.agency?.name ?? d.inquiries.direct}
+                          </TableCell>
+                        )}
                         <TableCell>{d.inquiryType[r.type]}</TableCell>
                         <TableCell className="max-w-56">
                           <div className="truncate">{r.planTitle ?? "—"}</div>
-                          {r.carrierName && (
+                          {(r.dispatchCarrier?.name ?? r.carrierName) && (
                             <div className="text-xs text-muted-foreground">
-                              {r.carrierName}
+                              {r.dispatchCarrier?.name ?? r.carrierName}
                             </div>
                           )}
                         </TableCell>

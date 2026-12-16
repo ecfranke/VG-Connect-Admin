@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache"
 import QRCode from "qrcode"
 import { z } from "zod"
 
+import type { Actor } from "@/lib/auth"
+
+import { CAN, agencySells, linkScope } from "@/lib/access"
 import { audit, authenticateUser } from "@/lib/auth"
 import {
   LINK_LIFETIME_MS,
@@ -15,7 +18,7 @@ import {
   orderInfo,
   orderLine,
 } from "@/lib/links"
-import { getMailer, linkEmail, storeFooter } from "@/lib/mailer"
+import { linkEmail, mailerFor, storeFooter } from "@/lib/mailer"
 import { db } from "@/lib/prisma"
 import { hasDataKey, sealSecret } from "@/lib/sensitive"
 
@@ -23,7 +26,13 @@ type Result<T = object> =
   | ({ ok: true } & T)
   | { ok: false; error: string; fields?: Record<string, string[]> }
 
-const staff = () => authenticateUser().catch(() => null)
+/** Our staff and agency people (each agency only sees its own links) */
+const staff = () => authenticateUser(CAN.placeOrders).catch(() => null)
+
+/** A link this person may see */
+async function ownLink(me: Actor, id: string) {
+  return db.inquiryLink.findFirst({ where: { AND: [{ id }, linkScope(me)] } })
+}
 
 const optional = (max: number) =>
   z
@@ -46,9 +55,13 @@ const CreateSchema = z.object({
     .or(z.literal(""))
     .transform((s) => s || null),
   note: optional(1000),
+  /** 录入订单: the staff member / agency fills the form in themselves */
+  selfEntry: z.boolean().default(false),
+  /** Replacement details for a returned order */
+  replacesId: z.string().uuid().optional(),
 })
 
-/** Any staff member: a one-time, 2-hour link for one plan */
+/** A one-time, 2-hour link for one plan */
 export async function createLink(
   input: unknown
 ): Promise<Result<{ id: string }>> {
@@ -63,24 +76,45 @@ export async function createLink(
     }
   if (!hasDataKey()) return { ok: false, error: "key" }
   if (!customerSiteUrl()) return { ok: false, error: "no_site_url" }
-  const v = p.data
+  const { replacesId, ...v } = p.data
+  const agency = user.agency
+  // Agencies: only their carriers; sending links can be switched off for them
+  if (agency && !v.selfEntry && !agency.canSendLinks)
+    return { ok: false, error: "no_links" }
   const plan =
     v.type === "MOBILE"
       ? await db.mobilePlan.findFirst({
           where: { id: v.planId, status: "PUBLISHED" },
-          select: { id: true },
+          select: { id: true, carrierId: true },
         })
       : await db.internetPlan.findFirst({
           where: { id: v.planId, status: "PUBLISHED" },
-          select: { id: true },
+          select: { id: true, carrierId: true },
         })
   if (!plan)
     return { ok: false, error: "validation", fields: { planId: ["gone"] } }
+  if (agency && !(await agencySells(agency, plan.carrierId)))
+    return { ok: false, error: "validation", fields: { planId: ["carrier"] } }
+
+  // A replacement can only be made by whoever placed the returned order
+  if (replacesId) {
+    const order = await db.inquiry.findFirst({
+      where: {
+        id: replacesId,
+        status: "RETURNED",
+        agencyId: user.agencyId ?? null,
+      },
+      select: { id: true },
+    })
+    if (!order) return { ok: false, error: "not_returned" }
+  }
 
   const token = newToken()
   const link = await db.inquiryLink.create({
     data: {
       ...v,
+      replacesId: replacesId ?? null,
+      agencyId: user.agencyId,
       tokenHash: hashToken(token),
       tokenEnc: sealSecret(token, "link-token"),
       createdById: user.id,
@@ -101,7 +135,7 @@ export async function shareLink(
   if (!user) return { ok: false, error: "forbidden" }
   const lid = z.string().uuid().safeParse(id)
   if (!lid.success) return { ok: false, error: "validation" }
-  const l = await db.inquiryLink.findUnique({ where: { id: lid.data } })
+  const l = await ownLink(user, lid.data)
   if (!l) return { ok: false, error: "gone" }
   if (linkStatus(l) !== "ACTIVE") return { ok: false, error: "inactive" }
   let url: string | null
@@ -125,7 +159,9 @@ export async function revokeLink(id: unknown): Promise<Result> {
   const lid = z.string().uuid().safeParse(id)
   if (!lid.success) return { ok: false, error: "validation" }
   const r = await db.inquiryLink.updateMany({
-    where: { id: lid.data, usedAt: null, revokedAt: null },
+    where: {
+      AND: [{ id: lid.data, usedAt: null, revokedAt: null }, linkScope(user)],
+    },
     data: { revokedAt: new Date() },
   })
   if (r.count === 0) return { ok: false, error: "inactive" }
@@ -145,10 +181,12 @@ export async function emailLink(input: unknown): Promise<Result> {
   const p = EmailSchema.safeParse(input)
   if (!p.success)
     return { ok: false, error: "validation", fields: { email: ["email"] } }
-  const l = await db.inquiryLink.findUnique({ where: { id: p.data.id } })
+  const l = await ownLink(user, p.data.id)
   if (!l) return { ok: false, error: "gone" }
   if (linkStatus(l) !== "ACTIVE") return { ok: false, error: "inactive" }
-  const mailer = await getMailer()
+  if (user.agency && !user.agency.canSendLinks)
+    return { ok: false, error: "no_links" }
+  const mailer = await mailerFor(user)
   if (!mailer) return { ok: false, error: "not_configured" }
   const url = linkUrl(l)
   const order = await orderInfo(l.type, l.planId, l.locale, l.note)

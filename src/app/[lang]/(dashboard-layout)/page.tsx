@@ -1,9 +1,11 @@
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { ArrowRight } from "lucide-react"
 
 import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
+import { can } from "@/lib/access"
 import { dateTime, phone } from "@/lib/format"
 import { getDictionary } from "@/lib/get-dictionary"
 import { guard } from "@/lib/guard"
@@ -35,7 +37,9 @@ export default async function DashboardPage(props: {
 }) {
   const lang = (await props.params).lang as LocaleType
   const d = await getDictionary(lang)
-  await guard()
+  const me = await guard()
+  // Agencies and processors start at their own order list
+  if (me && !can(me.role, "seeAllOrders")) redirect(`/${lang}/inquiries`)
   await purgeExpiredIdData()
 
   const now = new Date()

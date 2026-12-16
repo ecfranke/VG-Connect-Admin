@@ -73,6 +73,8 @@ export function IdPanel({
   hasData,
   purgedAt,
   deleteOn,
+  canReveal = true,
+  canDelete = true,
   t,
 }: {
   inquiryId: string
@@ -80,6 +82,9 @@ export function IdPanel({
   hasData: boolean
   purgedAt: string | null
   deleteOn: string | null
+  /** Agencies see the masked summary only */
+  canReveal?: boolean
+  canDelete?: boolean
   t: IdPanelText
 }) {
   const router = useRouter()
@@ -191,71 +196,77 @@ export function IdPanel({
         </dl>
       )}
 
-      {hasData ? (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
-            {full ? (
-              <Button variant="outline" size="sm" onClick={() => setFull(null)}>
-                <EyeOff className="me-2 size-4" aria-hidden />
-                {t.hide}
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={reveal}
-                disabled={pending}
-              >
-                <Eye className="me-2 size-4" aria-hidden />
-                {t.show}
-              </Button>
-            )}
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-destructive hover:text-destructive"
-                  disabled={pending}
-                >
-                  <Trash2 className="me-2 size-4" aria-hidden />
-                  {t.delete}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{t.deleteConfirm}</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {t.deleteBody}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
-                  <AlertDialogAction
-                    className="bg-destructive text-white hover:bg-destructive/90"
-                    onClick={remove}
+      {hasData
+        ? canReveal && (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                {full ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setFull(null)}
                   >
-                    {t.delete}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
-          <p className="flex items-start gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-            <span>
-              {t.viewLogged} {t.noCvv}
-              {deleteOn && <> {t.autoDelete.replace("{date}", deleteOn)}</>}
-            </span>
-          </p>
-        </>
-      ) : (
-        purgedAt && (
-          <p className="text-sm text-muted-foreground">
-            {t.purgedOn.replace("{date}", purgedAt)}
-          </p>
-        )
-      )}
+                    <EyeOff className="me-2 size-4" aria-hidden />
+                    {t.hide}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={reveal}
+                    disabled={pending}
+                  >
+                    <Eye className="me-2 size-4" aria-hidden />
+                    {t.show}
+                  </Button>
+                )}
+                {canDelete && (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive"
+                        disabled={pending}
+                      >
+                        <Trash2 className="me-2 size-4" aria-hidden />
+                        {t.delete}
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>{t.deleteConfirm}</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          {t.deleteBody}
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-destructive text-white hover:bg-destructive/90"
+                          onClick={remove}
+                        >
+                          {t.delete}
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+              </div>
+              <p className="flex items-start gap-2 text-xs text-muted-foreground">
+                <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                <span>
+                  {t.viewLogged} {t.noCvv}
+                  {deleteOn && <> {t.autoDelete.replace("{date}", deleteOn)}</>}
+                </span>
+              </p>
+            </>
+          )
+        : purgedAt && (
+            <p className="text-sm text-muted-foreground">
+              {t.purgedOn.replace("{date}", purgedAt)}
+            </p>
+          )}
     </div>
   )
 }

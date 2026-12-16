@@ -14,9 +14,45 @@ export const SMTP_PRESETS = {
 export type SmtpProvider = keyof typeof SMTP_PRESETS | "CUSTOM"
 
 /** The configured mailer, or null when email isn't set up */
+/** The outgoing-email fields shared by SiteSetting and Agency */
+export type SmtpFields = {
+  smtpProvider: string | null
+  smtpHost: string | null
+  smtpPort: number | null
+  smtpSecure: boolean
+  smtpUser: string | null
+  smtpPassEnc: string | null
+  smtpFromName: string | null
+  smtpFrom: string | null
+}
+
+export const hasSmtp = (s: SmtpFields | null | undefined) =>
+  Boolean(s?.smtpProvider && s.smtpUser && s.smtpPassEnc)
+
+/** Our own mailbox (Site Settings) */
 export async function getMailer() {
   const s = await db.siteSetting.findUnique({ where: { id: "site" } })
-  if (!s?.smtpProvider || !s.smtpUser || !s.smtpPassEnc) return null
+  return s ? buildMailer(s, s.email) : null
+}
+
+/**
+ * The mailbox for an agency's customer emails: its own if set up; ours if
+ * we've allowed it; otherwise none (it can still copy the link / QR code).
+ */
+export async function agencyMailer(agencyId: string) {
+  const a = await db.agency.findUnique({ where: { id: agencyId } })
+  if (!a) return null
+  if (hasSmtp(a)) return buildMailer(a, null)
+  return a.canUseOurMailer ? getMailer() : null
+}
+
+/** The mailbox a given person sends customer emails from */
+export async function mailerFor(me: { agencyId: string | null }) {
+  return me.agencyId ? agencyMailer(me.agencyId) : getMailer()
+}
+
+function buildMailer<S extends SmtpFields>(s: S, replyToEmail: string | null) {
+  if (!s.smtpProvider || !s.smtpUser || !s.smtpPassEnc) return null
   const preset =
     s.smtpProvider === "CUSTOM"
       ? s.smtpHost
@@ -53,8 +89,8 @@ export async function getMailer() {
   const from = s.smtpFromName ? { name: s.smtpFromName, address } : address
   // Replies go to the store's main email (Site Settings), if it has one
   const replyTo =
-    s.email && s.email.toLowerCase() !== address.toLowerCase()
-      ? s.email
+    replyToEmail && replyToEmail.toLowerCase() !== address.toLowerCase()
+      ? replyToEmail
       : undefined
   return { transport, from, replyTo, settings: s }
 }

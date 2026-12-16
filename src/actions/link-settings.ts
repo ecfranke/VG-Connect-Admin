@@ -8,7 +8,13 @@ import type { DnsReport } from "@/lib/email-dns"
 
 import { audit, authenticateUser } from "@/lib/auth"
 import { checkEmailDns, linkDomain } from "@/lib/email-dns"
-import { getMailer, storeFooter, testEmail } from "@/lib/mailer"
+import {
+  agencyMailer,
+  getMailer,
+  hasSmtp,
+  storeFooter,
+  testEmail,
+} from "@/lib/mailer"
 import { db } from "@/lib/prisma"
 import { hasDataKey, sealSecret } from "@/lib/sensitive"
 
@@ -65,9 +71,23 @@ const EmailSchema = z
     }
   })
 
+/**
+ * The mailbox this person looks after: a super admin → ours (Site Settings);
+ * an agency admin → their agency's own.
+ */
+async function mailboxOwner() {
+  const user = await authenticateUser(["OWNER", "AGENCY_ADMIN"]).catch(
+    () => null
+  )
+  if (!user) return null
+  if (user.role === "AGENCY_ADMIN" && !user.agencyId) return null
+  return user
+}
+
 export async function saveEmailSettings(input: unknown): Promise<ActionResult> {
-  const user = await owner()
+  const user = await mailboxOwner()
   if (!user) return { ok: false, error: "forbidden" }
+  const agencyId = user.role === "AGENCY_ADMIN" ? user.agencyId : null
   const p = EmailSchema.safeParse(input)
   if (!p.success)
     return {
@@ -76,10 +96,15 @@ export async function saveEmailSettings(input: unknown): Promise<ActionResult> {
       fields: p.error.flatten().fieldErrors as Record<string, string[]>,
     }
   const v = p.data
-  const current = await db.siteSetting.findUnique({
-    where: { id: "site" },
-    select: { smtpPassEnc: true },
-  })
+  const current = agencyId
+    ? await db.agency.findUnique({
+        where: { id: agencyId },
+        select: { smtpPassEnc: true },
+      })
+    : await db.siteSetting.findUnique({
+        where: { id: "site" },
+        select: { smtpPassEnc: true },
+      })
   if (v.smtpProvider !== "OFF" && !v.smtpPass && !current?.smtpPassEnc)
     return {
       ok: false,
@@ -112,21 +137,26 @@ export async function saveEmailSettings(input: unknown): Promise<ActionResult> {
               }
             : {}),
         }
-  await db.siteSetting.upsert({
-    where: { id: "site" },
-    update: data,
-    create: { id: "site", ...data },
-  })
-  await audit(user.id, "update", "SiteSetting", "email")
+  if (agencyId) {
+    await db.agency.update({ where: { id: agencyId }, data })
+    await audit(user.id, "update", "Agency", agencyId, { what: "email" })
+  } else {
+    await db.siteSetting.upsert({
+      where: { id: "site" },
+      update: data,
+      create: { id: "site", ...data },
+    })
+    await audit(user.id, "update", "SiteSetting", "email")
+  }
   revalidatePath("/", "layout")
   return { ok: true }
 }
 
-/** Send a test message to the owner's own address */
+/** Send a test message to the person's own address, from their mailbox */
 export async function sendTestEmail(lang?: unknown): Promise<ActionResult> {
-  const user = await owner()
+  const user = await mailboxOwner()
   if (!user) return { ok: false, error: "forbidden" }
-  const mailer = await getMailer()
+  const mailer = await ownMailbox(user)
   if (!mailer) return { ok: false, error: "not_configured" }
   try {
     const locale = lang === "en" ? "en" : "zh"
@@ -148,9 +178,9 @@ export async function sendTestEmail(lang?: unknown): Promise<ActionResult> {
 export async function checkSenderDns(): Promise<
   { ok: true; report: DnsReport } | { ok: false; error: string }
 > {
-  const user = await owner()
+  const user = await mailboxOwner()
   if (!user) return { ok: false, error: "forbidden" }
-  const mailer = await getMailer()
+  const mailer = await ownMailbox(user)
   if (!mailer) return { ok: false, error: "not_configured" }
   const address =
     typeof mailer.from === "string" ? mailer.from : mailer.from.address
@@ -163,4 +193,11 @@ export async function checkSenderDns(): Promise<
     linkDomain(process.env.CUSTOMER_SITE_URL)
   )
   return { ok: true, report }
+}
+
+/** The mailbox itself (an agency's own only, never our fallback) */
+async function ownMailbox(user: { role: string; agencyId: string | null }) {
+  if (user.role !== "AGENCY_ADMIN") return getMailer()
+  const a = await db.agency.findUnique({ where: { id: user.agencyId! } })
+  return a && hasSmtp(a) ? agencyMailer(a.id) : null
 }

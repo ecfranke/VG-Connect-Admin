@@ -5,10 +5,11 @@ import { ChevronLeft } from "lucide-react"
 import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
+import { CAN, linkScope } from "@/lib/access"
 import { getDictionary } from "@/lib/get-dictionary"
 import { guard } from "@/lib/guard"
 import { linkStatus, orderInfo } from "@/lib/links"
-import { emailConfigured } from "@/lib/mailer"
+import { mailerFor } from "@/lib/mailer"
 import { db } from "@/lib/prisma"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -26,12 +27,14 @@ export default async function LinkPage(props: {
   const { lang: l, id } = await props.params
   const lang = l as LocaleType
   const d = await getDictionary(lang)
-  if (!(await guard())) return <Forbidden locale={lang} />
+  const me = await guard(CAN.placeOrders)
+  if (!me) return <Forbidden locale={lang} />
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
   const t = d.links
+  const canSend = !me.agency || me.agency.canSendLinks
 
-  const link = await db.inquiryLink.findUnique({
-    where: { id },
+  const link = await db.inquiryLink.findFirst({
+    where: { AND: [{ id }, linkScope(me)] },
     include: {
       createdBy: { select: { name: true } },
       inquiry: { select: { id: true, reference: true } },
@@ -97,8 +100,10 @@ export default async function LinkPage(props: {
           status={status}
           expiresAt={link.expiresAt.toISOString()}
           defaultEmail={link.email ?? ""}
-          emailOn={await emailConfigured()}
+          emailOn={canSend && Boolean(await mailerFor(me))}
           inquiry={link.inquiry}
+          selfEntry={link.selfEntry}
+          canSend={canSend}
           t={{ ...t, common: d.common }}
         />
         <Card>

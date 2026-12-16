@@ -5,7 +5,7 @@ import type { Metadata } from "next"
 
 import { dateTime, pick } from "@/lib/format"
 import { getDictionary } from "@/lib/get-dictionary"
-import { EDITOR_ROLES, guard } from "@/lib/guard"
+import { OWNER_ONLY, guard } from "@/lib/guard"
 import { db } from "@/lib/prisma"
 import { cn } from "@/lib/utils"
 
@@ -41,7 +41,7 @@ const GROUPS = {
   deals: ["Promotion", "promotion"],
   carriers: ["Carrier"],
   stores: ["Store", "store"],
-  accounts: ["User", "SecuritySetting"],
+  accounts: ["User", "Agency", "SecuritySetting"],
   settings: ["SiteSetting"],
 } as const
 type Group = keyof typeof GROUPS
@@ -53,7 +53,7 @@ export default async function AuditLogPage(props: {
   const lang = (await props.params).lang as LocaleType
   const sp = await props.searchParams
   const d = await getDictionary(lang)
-  if (!(await guard(EDITOR_ROLES))) return <Forbidden locale={lang} />
+  if (!(await guard(OWNER_ONLY))) return <Forbidden locale={lang} />
 
   const group = (sp.type && sp.type in GROUPS ? sp.type : undefined) as
     | Group

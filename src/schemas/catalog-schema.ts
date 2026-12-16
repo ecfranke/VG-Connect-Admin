@@ -173,11 +173,33 @@ export const PromotionSchema = z
     featured: z.boolean().default(false),
     status: publish,
     sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
+    /** "none" = standalone deal; "plans" = the button opens one of these plans */
+    planMode: z.enum(["none", "plans"]).default("none"),
+    mobilePlanIds: z.array(z.string().uuid()).max(50).default([]),
+    internetPlanIds: z.array(z.string().uuid()).max(50).default([]),
   })
   .refine((v) => !v.startsAt || !v.endsAt || v.startsAt < v.endsAt, {
     path: ["endsAt"],
     message: "End date must be after the start date",
   })
+  .refine(
+    (v) =>
+      v.planMode === "none" ||
+      (v.category !== "internet" ? v.mobilePlanIds.length : 0) +
+        (v.category !== "mobile" ? v.internetPlanIds.length : 0) >
+        0,
+    { path: ["planMode"], message: "Pick at least one plan" }
+  )
+  .transform(({ planMode, ...v }) =>
+    // Only keep the plan types the category allows; standalone keeps none
+    planMode === "none"
+      ? { ...v, mobilePlanIds: [], internetPlanIds: [] }
+      : {
+          ...v,
+          mobilePlanIds: v.category === "internet" ? [] : v.mobilePlanIds,
+          internetPlanIds: v.category === "mobile" ? [] : v.internetPlanIds,
+        }
+  )
 
 export const StoreSchema = z.object({
   id: z.string().uuid().optional(),
@@ -219,8 +241,19 @@ export const SiteSettingSchema = z.object({
 export const UserCreateSchema = z.object({
   name: text(80).min(1),
   email: z.string().trim().toLowerCase().email().max(254),
-  role: z.enum(["OWNER", "ADMIN", "STAFF"]),
+  role: z.enum([
+    "OWNER",
+    "STAFF",
+    "DISPATCHER",
+    "AGENCY_ADMIN",
+    "AGENCY_MEMBER",
+    "PROCESSOR",
+  ]),
   password: z.string().min(12).max(200),
+  /** Agency accounts */
+  agencyId: z.string().uuid().optional(),
+  /** Processors: the brands they handle */
+  carrierIds: z.array(z.string().uuid()).max(100).default([]),
 })
 
 export const PasswordResetSchema = z.object({

@@ -30,11 +30,18 @@ export function allowedMethods(s: SecuritySetting) {
 export function roleRequires2fa(s: SecuritySetting, role: Role) {
   const m = allowedMethods(s)
   if (!m.totp && !m.passkey) return false
-  return role === "OWNER"
-    ? s.requireOwner
-    : role === "ADMIN"
-      ? s.requireAdmin
-      : s.requireStaff
+  switch (role) {
+    case "OWNER":
+      return s.requireOwner
+    case "STAFF":
+    case "DISPATCHER":
+      return s.requireStaff
+    case "AGENCY_ADMIN":
+    case "AGENCY_MEMBER":
+      return s.requireAgency
+    case "PROCESSOR":
+      return s.requireProcessor
+  }
 }
 
 /** Which allowed methods this user has actually set up */

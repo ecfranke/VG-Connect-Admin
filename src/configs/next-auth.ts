@@ -45,8 +45,12 @@ export const authOptions: NextAuthOptions = {
         const ticket = await consumeTicket(credentials?.token, "done", ipHash)
         if (!ticket) throw new Error("EXPIRED")
 
-        const user = await db.user.findUnique({ where: { id: ticket.userId } })
-        if (!user || !user.active) throw new Error("INVALID")
+        const user = await db.user.findUnique({
+          where: { id: ticket.userId },
+          include: { agency: { select: { active: true } } },
+        })
+        if (!user || !user.active || (user.agency && !user.agency.active))
+          throw new Error("INVALID")
 
         await db.user.update({
           where: { id: user.id },

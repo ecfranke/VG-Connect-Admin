@@ -31,7 +31,15 @@ export default async function DealsPage(props: {
     : undefined
   const deals = await db.promotion.findMany({
     where: status ? { status } : { status: { not: "ARCHIVED" } },
-    include: { carrier: true },
+    include: {
+      carrier: true,
+      mobilePlans: {
+        select: { status: true, carrier: { select: { active: true } } },
+      },
+      internetPlans: {
+        select: { status: true, carrier: { select: { active: true } } },
+      },
+    },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
   })
   const base = `/${lang}/deals`
@@ -62,6 +70,7 @@ export default async function DealsPage(props: {
           d.deals.titleEn,
           d.plans.carrier,
           d.deals.category,
+          d.deals.signup,
           d.deals.schedule,
           d.common.status,
         ]}
@@ -87,6 +96,30 @@ export default async function DealsPage(props: {
               </span>
             ),
             cat[p.category] ?? p.category,
+            (() => {
+              const linked = [...p.mobilePlans, ...p.internetPlans]
+              if (linked.length === 0)
+                return (
+                  <span key="m" className="text-muted-foreground">
+                    {d.deals.standalone}
+                  </span>
+                )
+              const live = linked.filter(
+                (x) => x.status === "PUBLISHED" && x.carrier.active
+              ).length
+              return live > 0 ? (
+                <span key="m" className="whitespace-nowrap">
+                  {d.deals.linkedPlans.replace("{n}", String(live))}
+                </span>
+              ) : (
+                <span
+                  key="m"
+                  className="whitespace-nowrap text-amber-700 dark:text-amber-400"
+                >
+                  {d.deals.linkedNone}
+                </span>
+              )
+            })(),
             <span
               key="t"
               className="whitespace-nowrap text-xs text-muted-foreground"

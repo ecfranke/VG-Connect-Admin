@@ -52,9 +52,15 @@ export function ShareCard({
   defaultEmail,
   emailOn,
   inquiry,
+  selfEntry = false,
+  canSend = true,
   t,
 }: {
   id: string
+  /** 录入订单: the person fills the form in themselves */
+  selfEntry?: boolean
+  /** Agencies may have sending to customers switched off */
+  canSend?: boolean
   lang: string
   status: "ACTIVE" | "USED" | "EXPIRED" | "REVOKED"
   expiresAt: string
@@ -134,7 +140,17 @@ export function ShareCard({
       </CardHeader>
       <CardContent className="grid gap-6">
         {error && <p className="text-sm text-destructive">{error}</p>}
-        {share && (
+        {share && (selfEntry || !canSend) && (
+          <div className="grid gap-2 rounded-lg border bg-muted/40 p-4">
+            <p className="text-sm">{t.entryHint}</p>
+            <Button asChild className="justify-self-start">
+              <a href={share.url} target="_blank" rel="noopener">
+                {t.openForm}
+              </a>
+            </Button>
+          </div>
+        )}
+        {share && canSend && (
           <>
             <div className="grid gap-2">
               <Label htmlFor="link-url">{t.linkLabel}</Label>

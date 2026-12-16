@@ -12,11 +12,13 @@ export function AccountNumber({
   inquiryId,
   last4,
   hasData,
+  canReveal = true,
   t,
 }: {
   inquiryId: string
   last4: string
   hasData: boolean
+  canReveal?: boolean
   t: {
     show: string
     hide: string
@@ -29,6 +31,8 @@ export function AccountNumber({
   const [pending, start] = useTransition()
   if (!hasData)
     return <span className="text-muted-foreground">{t.deleted}</span>
+  if (!canReveal)
+    return <span className="font-mono tabular-nums">•••• {last4}</span>
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <span className="font-mono tabular-nums">{full ?? `•••• ${last4}`}</span>

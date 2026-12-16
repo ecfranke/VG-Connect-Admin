@@ -255,7 +255,10 @@ export async function POST(req: Request) {
   const shownIn = input.preferredLanguage === "zh" ? "zh" : "en"
   const linkData = link
     ? {
-        source: "LINK",
+        // ENTRY = our staff / an agency filled the form in themselves (代填)
+        source: link.selfEntry ? "ENTRY" : "LINK",
+        agencyId: link.agencyId,
+        placedById: link.createdById,
         orderInfo:
           (await orderInfo(link.type, link.planId, shownIn, link.note)) ??
           undefined,
@@ -326,6 +329,9 @@ export async function POST(req: Request) {
           : {}),
         ...linkData,
       }
+      const placed = {
+        create: { type: "PLACED", actorId: link?.createdById ?? null },
+      }
       const inquiry = link
         ? // One use only: mark the link used in the same transaction, and only
           // if nobody beat us to it
@@ -335,8 +341,59 @@ export async function POST(req: Request) {
               data: { usedAt: new Date() },
             })
             if (claimed.count !== 1) throw new LinkGone()
+            if (link.replacesId) {
+              // Replacement for a returned order: new details replace the old
+              // ones, and it goes back to New for dispatch
+              const {
+                reference: _ref,
+                status: _s,
+                closedAt: _c,
+                notes: _n,
+                // The order keeps its agency and who placed it
+                agencyId: _a,
+                placedById: _p,
+                ...fresh
+              } = data as typeof data & {
+                status?: unknown
+                closedAt?: unknown
+                notes?: unknown
+                agencyId?: unknown
+                placedById?: unknown
+              }
+              const replaced = await tx.inquiry.updateMany({
+                where: { id: link.replacesId, status: "RETURNED" },
+                data: {
+                  ...fresh,
+                  status: "NEW",
+                  closedAt: null,
+                  idPurgedAt: null,
+                  processorId: null,
+                  resultPhone: null,
+                  resultAccount: null,
+                  resultNote: null,
+                  resultAt: null,
+                  returnReason: null,
+                },
+              })
+              if (replaced.count !== 1) throw new LinkGone()
+              await tx.inquiryEvent.create({
+                data: {
+                  inquiryId: link.replacesId,
+                  type: "REPLACED",
+                  actorId: link.createdById,
+                },
+              })
+              await tx.inquiryLink.update({
+                where: { id: link.id },
+                data: { inquiryId: link.replacesId },
+              })
+              return tx.inquiry.findUniqueOrThrow({
+                where: { id: link.replacesId },
+                select: { id: true, reference: true },
+              })
+            }
             const created = await tx.inquiry.create({
-              data,
+              data: { ...data, events: placed },
               select: { id: true, reference: true },
             })
             await tx.inquiryLink.update({
@@ -345,7 +402,10 @@ export async function POST(req: Request) {
             })
             return created
           })
-        : await db.inquiry.create({ data, select: { reference: true } })
+        : await db.inquiry.create({
+            data: { ...data, events: placed },
+            select: { reference: true },
+          })
       await db.auditLog.create({
         data: {
           action: "inquiry_received",

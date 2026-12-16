@@ -2,7 +2,7 @@ import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
 import { getDictionary } from "@/lib/get-dictionary"
-import { EDITOR_ROLES, guard } from "@/lib/guard"
+import { OWNER_ONLY, guard } from "@/lib/guard"
 import { DEFAULT_LINK_TERMS } from "@/lib/link-terms"
 import { db } from "@/lib/prisma"
 
@@ -20,7 +20,7 @@ export default async function SettingsPage(props: {
 }) {
   const lang = (await props.params).lang as LocaleType
   const d = await getDictionary(lang)
-  const me = await guard(EDITOR_ROLES)
+  const me = await guard(OWNER_ONLY)
   if (!me) return <Forbidden locale={lang} />
 
   const s = await db.siteSetting.findUnique({ where: { id: "site" } })

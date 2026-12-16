@@ -1,4 +1,5 @@
 import type { i18n } from "@/configs/i18n"
+import type { Role } from "@prisma/client"
 import type { LucideIcon, icons } from "lucide-react"
 import type { ComponentType, SVGAttributes } from "react"
 import type { z } from "zod"
@@ -97,7 +98,7 @@ export interface NavigationRootItemBasicType {
   label?: string
   iconName: DynamicIconNameType
   /** Roles that can see this item; omit for everyone */
-  roles?: ("OWNER" | "ADMIN" | "STAFF")[]
+  roles?: Role[]
 }
 
 export interface NavigationRootItemWithHrefType
