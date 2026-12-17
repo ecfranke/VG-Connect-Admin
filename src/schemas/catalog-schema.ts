@@ -82,6 +82,9 @@ export const CarrierSchema = z.object({
   parentName: optText(60),
   brandColor: hex,
   logoUrl: httpsUrl,
+  /** SIM card fees for its mobile plans (empty = not shown) */
+  simFee: optMoney,
+  esimFee: optMoney,
   sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
   active: z.boolean().default(true),
 })
@@ -118,6 +121,9 @@ export const MobilePlanSchema = z
     dataZh: optText(40).transform((s) => (s ? normalizeData(s) : s)),
     network: z.enum(["5G+", "5G", "4G LTE"]),
     paymentOption: z.enum(["BYOD", "FINANCING", "PREPAID"]),
+    /** Empty = the carrier's fee; 0 = no fee for this plan */
+    simFee: optMoney,
+    esimFee: optMoney,
   })
   .refine(promoCheck, {
     path: ["promoPrice"],

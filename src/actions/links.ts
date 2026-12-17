@@ -17,6 +17,7 @@ import {
   newToken,
   orderInfo,
   orderLine,
+  simFeeLine,
 } from "@/lib/links"
 import { linkEmail, mailerFor, storeFooter } from "@/lib/mailer"
 import { fullName } from "@/lib/person-name"
@@ -227,6 +228,7 @@ export async function emailLink(input: unknown): Promise<Result> {
     // English: "Hi Mary"; Chinese: the full name
     name: locale === "en" ? (l.firstName ?? l.name) : l.name,
     planLine: orderLine(order, l.locale),
+    simLine: simFeeLine(order, l.locale),
     url,
     expiresAt: l.expiresAt,
   })

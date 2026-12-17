@@ -274,7 +274,10 @@
     "logoUrlHint": "Only use logo files the carrier has authorized you to use.",
     "plans": "Plans",
     "inUse": "This carrier still has plans. Archive or move them first.",
-    "slugTaken": "That slug is already used by another carrier."
+    "slugTaken": "That slug is already used by another carrier.",
+    "simFee": "Physical SIM fee",
+    "esimFee": "eSIM fee",
+    "simFeeHint": "Default one-time SIM fees for this carrier’s mobile plans. Leave empty to show none; a plan can set its own."
   },
   "plans": {
     "mobileTitle": "Mobile Plans",
@@ -319,7 +322,10 @@
     "searchPlaceholder": "Search plans",
     "billing": "Prepaid / postpaid",
     "billingHint": "Postpaid plans ask the customer for date of birth and two pieces of ID.",
-    "promoMonthsHint": "Leave empty for a permanent discount (the site shows the original price struck through). With a length, the site shows “for N months, then” the regular price."
+    "promoMonthsHint": "Leave empty for a permanent discount (the site shows the original price struck through). With a length, the site shows “for N months, then” the regular price.",
+    "simFee": "Physical SIM fee",
+    "esimFee": "eSIM fee",
+    "planSimFeeHint": "Empty = the carrier’s default; 0 = no fee for this plan."
   },
   "deals": {
     "title": "Deals",
@@ -629,7 +635,8 @@
     "portNumber": "Number to transfer",
     "currentCarrier": "Current carrier",
     "account": "Account number",
-    "accountDeleted": "Deleted"
+    "accountDeleted": "Deleted",
+    "simFee": "SIM card fee (one-time)"
   },
   "linkSettings": {
     "termsTitle": "Customer links · Terms",

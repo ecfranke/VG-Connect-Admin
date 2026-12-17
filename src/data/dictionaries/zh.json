@@ -274,7 +274,10 @@
     "logoUrlHint": "只使用运营商授权给你的 Logo 文件。",
     "plans": "套餐",
     "inUse": "该运营商下还有套餐，请先归档或转移。",
-    "slugTaken": "这个网址标识已被其他运营商使用。"
+    "slugTaken": "这个网址标识已被其他运营商使用。",
+    "simFee": "实体 SIM 卡费",
+    "esimFee": "eSIM 费",
+    "simFeeHint": "这个运营商所有手机套餐默认的一次性 SIM 卡费。留空就不显示；套餐里可以单独改。"
   },
   "plans": {
     "mobileTitle": "手机套餐",
@@ -319,7 +322,10 @@
     "searchPlaceholder": "搜索套餐",
     "billing": "预付 / 后付",
     "billingHint": "后付费套餐会要求客户填写生日和两种证件。",
-    "promoMonthsHint": "留空表示永久优惠，官网显示「原价」并划线；填了月数显示「前 N 个月，之后原价」。"
+    "promoMonthsHint": "留空表示永久优惠，官网显示「原价」并划线；填了月数显示「前 N 个月，之后原价」。",
+    "simFee": "实体 SIM 卡费",
+    "esimFee": "eSIM 费",
+    "planSimFeeHint": "留空就用运营商的默认值；填 0 表示这个套餐不收。"
   },
   "deals": {
     "title": "优惠活动",
@@ -629,7 +635,8 @@
     "portNumber": "要转入的号码",
     "currentCarrier": "当前运营商",
     "account": "账户号",
-    "accountDeleted": "已删除"
+    "accountDeleted": "已删除",
+    "simFee": "SIM 卡费（一次性）"
   },
   "linkSettings": {
     "termsTitle": "填写链接 · 条款",

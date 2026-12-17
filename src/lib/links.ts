@@ -6,6 +6,7 @@ import type { InquiryLink, InquiryType } from "@prisma/client"
 
 import { db } from "@/lib/prisma"
 import { openSecret } from "@/lib/sensitive"
+import { simFees } from "@/lib/sim-fee"
 
 /** A link can be opened for this long… */
 export const LINK_LIFETIME_MS = 2 * 60 * 60 * 1000
@@ -54,6 +55,9 @@ export type OrderInfo = {
   promoPrice: number | null
   promoMonths: number | null
   contractMonths: number | null
+  /** Mobile: SIM card fees (null = none) */
+  simFee?: number | null
+  esimFee?: number | null
   note: string | null
 }
 
@@ -71,6 +75,7 @@ export async function orderInfo(
       include: { carrier: true },
     })
     if (!p) return null
+    const fees = simFees(p, p.carrier)
     return {
       type: "MOBILE",
       planId,
@@ -82,6 +87,8 @@ export async function orderInfo(
       promoPrice: p.promoPrice == null ? null : Number(p.promoPrice),
       promoMonths: p.promoMonths,
       contractMonths: p.contractMonths,
+      simFee: fees.sim,
+      esimFee: fees.esim,
       note,
     }
   }
@@ -108,16 +115,33 @@ export async function orderInfo(
   return null
 }
 
+const moneyFor = (zh: boolean) => (n: number) =>
+  new Intl.NumberFormat(zh ? "zh-CN" : "en-CA", {
+    style: "currency",
+    currency: "CAD",
+    currencyDisplay: "narrowSymbol",
+    minimumFractionDigits: n % 1 ? 2 : 0,
+  }).format(n)
+
 /** One line for an email: "Rogers · BYOD 160GB · $40/mo." */
 export function orderLine(o: OrderInfo, locale: string) {
   const zh = locale === "zh"
-  const money = (n: number) =>
-    new Intl.NumberFormat(zh ? "zh-CN" : "en-CA", {
-      style: "currency",
-      currency: "CAD",
-      currencyDisplay: "narrowSymbol",
-      minimumFractionDigits: n % 1 ? 2 : 0,
-    }).format(n)
+  const money = moneyFor(zh)
   const now = o.promoPrice ?? o.price
   return `${o.carrier} · ${o.plan} · ${money(now)}${zh ? "/月" : "/mo."}`
+}
+
+/** "SIM 卡费（一次性）：实体 SIM $25 · eSIM $10" (null when there's no fee) */
+export function simFeeLine(
+  o: Pick<OrderInfo, "simFee" | "esimFee">,
+  locale: string
+) {
+  const zh = locale === "zh"
+  const money = moneyFor(zh)
+  const parts = [
+    o.simFee ? `${zh ? "实体 SIM" : "Physical SIM"} ${money(o.simFee)}` : null,
+    o.esimFee ? `eSIM ${money(o.esimFee)}` : null,
+  ].filter(Boolean)
+  if (!parts.length) return null
+  return `${zh ? "SIM 卡费（一次性）：" : "SIM card fee (one-time): "}${parts.join(" · ")}`
 }

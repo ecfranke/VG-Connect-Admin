@@ -210,6 +210,8 @@ export function linkEmail(opts: {
   store: StoreFooter
   name?: string | null
   planLine: string
+  /** One-time SIM fee, when the plan has one */
+  simLine?: string | null
   url: string
   expiresAt: Date
 }) {
@@ -251,6 +253,7 @@ export function linkEmail(opts: {
     hi,
     intro,
     opts.planLine,
+    ...(opts.simLine ? [opts.simLine] : []),
     `${button}: ${opts.url}`,
     valid,
     ignore,
@@ -267,7 +270,12 @@ export function linkEmail(opts: {
     why,
     body: `<p style="margin:0 0 16px;font-size:17px">${esc(hi)}</p>
 <p style="margin:0 0 16px;font-size:17px;line-height:1.5">${esc(intro)}</p>
-<p style="margin:0 0 24px;font-size:17px;font-weight:600">${esc(opts.planLine)}</p>
+${
+  opts.simLine
+    ? `<p style="margin:0 0 4px;font-size:17px;font-weight:600">${esc(opts.planLine)}</p>
+<p style="margin:0 0 24px;font-size:15px;color:#6e6e73">${esc(opts.simLine)}</p>`
+    : `<p style="margin:0 0 24px;font-size:17px;font-weight:600">${esc(opts.planLine)}</p>`
+}
 <p style="margin:0 0 24px"><a href="${esc(opts.url)}" style="display:inline-block;background:#0066cc;color:#fff;text-decoration:none;font-size:17px;padding:12px 22px;border-radius:980px">${esc(button)}</a></p>
 <p style="margin:0 0 4px;font-size:14px;color:#6e6e73">${esc(orCopy)}</p>
 <p style="margin:0 0 20px;font-size:14px;word-break:break-all"><a href="${esc(opts.url)}" style="color:#0066cc">${esc(opts.url)}</a></p>

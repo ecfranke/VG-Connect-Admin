@@ -47,6 +47,8 @@ export default async function MobilePlanEditPage(props: {
         promoPrice:
           plan.promoPrice != null ? (String(plan.promoPrice) as never) : "",
         promoMonths: plan.promoMonths ?? "",
+        simFee: plan.simFee != null ? (String(plan.simFee) as never) : "",
+        esimFee: plan.esimFee != null ? (String(plan.esimFee) as never) : "",
         contractMonths: plan.contractMonths ?? "",
         featuresEn: plan.featuresEn.join("\n"),
         featuresZh: plan.featuresZh.join("\n"),

@@ -110,6 +110,10 @@ export default async function CarriersPage(props: {
                         parentName: c.parentName ?? "",
                         brandColor: c.brandColor,
                         logoUrl: c.logoUrl ?? "",
+                        simFee:
+                          c.simFee != null ? (String(c.simFee) as never) : "",
+                        esimFee:
+                          c.esimFee != null ? (String(c.esimFee) as never) : "",
                         sortOrder: c.sortOrder,
                         active: c.active,
                       }}

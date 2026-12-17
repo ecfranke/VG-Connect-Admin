@@ -32,6 +32,8 @@ const EMPTY: CarrierInput = {
   parentName: "",
   brandColor: "#1d1d1f",
   logoUrl: "",
+  simFee: "",
+  esimFee: "",
   sortOrder: 0,
   active: true,
 }
@@ -136,6 +138,29 @@ export function CarrierDialog({
               label={t.logoUrl}
               hint={t.logoUrlHint}
             />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                control={form.control}
+                name="simFee"
+                label={t.simFee}
+                type="number"
+                step="0.01"
+                inputMode="decimal"
+                prefix="$"
+              />
+              <TextField
+                control={form.control}
+                name="esimFee"
+                label={t.esimFee}
+                type="number"
+                step="0.01"
+                inputMode="decimal"
+                prefix="$"
+              />
+            </div>
+            <p className="-mt-2 text-xs text-muted-foreground">
+              {t.simFeeHint}
+            </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 control={form.control}

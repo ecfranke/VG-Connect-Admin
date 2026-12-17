@@ -40,6 +40,8 @@ const EMPTY: MobilePlanInput = {
   price: "" as never,
   promoPrice: "",
   promoMonths: "",
+  simFee: "",
+  esimFee: "",
   contractMonths: "",
   featuresEn: "",
   featuresZh: "",
@@ -192,6 +194,25 @@ export function MobilePlanForm({
                     hint={p.contractHint}
                     type="number"
                     inputMode="numeric"
+                  />
+                  <TextField
+                    control={c}
+                    name="simFee"
+                    label={p.simFee}
+                    hint={p.planSimFeeHint}
+                    type="number"
+                    step="0.01"
+                    inputMode="decimal"
+                    prefix="$"
+                  />
+                  <TextField
+                    control={c}
+                    name="esimFee"
+                    label={p.esimFee}
+                    type="number"
+                    step="0.01"
+                    inputMode="decimal"
+                    prefix="$"
                   />
                 </div>
               ),

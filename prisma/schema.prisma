@@ -218,6 +218,9 @@ model Carrier {
   brandColor String   @default("#1d1d1f")
   /// URL of an authorized logo asset (leave empty to show the name only)
   logoUrl    String?
+  /// SIM card fees for its mobile plans, CAD (empty = not shown)
+  simFee     Decimal? @db.Decimal(8, 2)
+  esimFee    Decimal? @db.Decimal(8, 2)
   sortOrder  Int      @default(0)
   active     Boolean  @default(true)
   createdAt  DateTime @default(now())
@@ -247,6 +250,9 @@ model MobilePlan {
   price          Decimal       @db.Decimal(8, 2)
   /// Promotional monthly price, if any
   promoPrice     Decimal?      @db.Decimal(8, 2)
+  /// SIM card fees for this plan; empty = the carrier's (0 = no fee)
+  simFee         Decimal?      @db.Decimal(8, 2)
+  esimFee        Decimal?      @db.Decimal(8, 2)
   promoMonths    Int?
   contractMonths Int?
   featuresEn     String[]
@@ -398,6 +404,8 @@ model Inquiry {
   idDataEnc         String?
   idPurgedAt        DateTime?
   /// Mobile plans: "NEW" (new number) or "PORT" (bring your number)
+  /// SIM card fee for the SIM type chosen, at the time of the order
+  simFee            Decimal?      @db.Decimal(8, 2)
   lineOption        String?
   /// New number: "PHYSICAL" or "ESIM"
   simType           String?

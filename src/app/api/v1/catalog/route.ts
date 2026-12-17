@@ -1,5 +1,6 @@
 import { json, rejectUnlessInternal } from "@/lib/internal-api"
 import { db } from "@/lib/prisma"
+import { simFees } from "@/lib/sim-fee"
 
 export const dynamic = "force-dynamic"
 
@@ -28,11 +29,14 @@ export async function GET(req: Request) {
           parentName: true,
           brandColor: true,
           logoUrl: true,
+          simFee: true,
+          esimFee: true,
         },
       }),
       db.mobilePlan.findMany({
         where: { status: "PUBLISHED", carrier: { active: true } },
         orderBy: [{ sortOrder: "asc" }, { price: "asc" }],
+        include: { carrier: { select: { simFee: true, esimFee: true } } },
       }),
       db.internetPlan.findMany({
         where: { status: "PUBLISHED", carrier: { active: true } },
@@ -67,12 +71,22 @@ export async function GET(req: Request) {
   return json({
     generatedAt: now.toISOString(),
     settings: settings ? strip(settings as never) : null,
-    carriers,
-    mobilePlans: mobilePlans.map((p) => ({
-      ...strip(p),
-      price: num(p.price),
-      promoPrice: num(p.promoPrice),
+    carriers: carriers.map((c) => ({
+      ...c,
+      simFee: num(c.simFee),
+      esimFee: num(c.esimFee),
     })),
+    mobilePlans: mobilePlans.map(({ carrier, ...p }) => {
+      // The plan's own SIM fees, else the carrier's; 0 or none = not shown
+      const fees = simFees(p, carrier)
+      return {
+        ...strip(p),
+        price: num(p.price),
+        promoPrice: num(p.promoPrice),
+        simFee: fees.sim,
+        esimFee: fees.esim,
+      }
+    }),
     internetPlans: internetPlans.map((p) => ({
       ...strip(p),
       price: num(p.price),

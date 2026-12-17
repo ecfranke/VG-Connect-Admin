@@ -337,6 +337,22 @@ export default async function InquiryPage(props: {
                           </span>
                         )}
                       </p>
+                      {(order.simFee || order.esimFee) && (
+                        <p className="text-muted-foreground tabular-nums">
+                          {d.line.simFee}
+                          {lang === "zh" ? "：" : ": "}
+                          {[
+                            order.simFee
+                              ? `${d.line.physical} ${cad(order.simFee)}`
+                              : null,
+                            order.esimFee
+                              ? `${d.line.esim} ${cad(order.esimFee)}`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      )}
                       {order.note && (
                         <p className="mt-2 whitespace-pre-line border-t pt-2">
                           {order.note}
@@ -428,6 +444,10 @@ export default async function InquiryPage(props: {
                                   [d.line.imei, q.imei],
                                 ]
                               : [[d.line.iccid, q.iccid ?? d.line.notYet]]),
+                            // One-time SIM fee charged (none = no fee)
+                            ...(q.simFee != null
+                              ? [[d.line.simFee, cad(Number(q.simFee))]]
+                              : []),
                           ] as [string, React.ReactNode][])
                         : []),
                     ] as [string, React.ReactNode][]
@@ -438,6 +458,7 @@ export default async function InquiryPage(props: {
                         className={
                           k === d.line.option ||
                           k === d.line.simType ||
+                          k === d.line.simFee ||
                           k === d.line.currentCarrier
                             ? "text-sm"
                             : "font-mono text-sm tabular-nums break-all"

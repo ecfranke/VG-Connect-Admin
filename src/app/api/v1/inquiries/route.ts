@@ -30,6 +30,7 @@ import {
   sealAccount,
   sealIdData,
 } from "@/lib/sensitive"
+import { simFees } from "@/lib/sim-fee"
 
 export const dynamic = "force-dynamic"
 
@@ -121,6 +122,7 @@ export async function POST(req: Request) {
   let planTitle: string | null = null
   let carrierName: string | null = null
   let billing: "PREPAID" | "POSTPAID" | null = null
+  let fees: { sim: number | null; esim: number | null } | null = null
   if (input.planId && input.type !== "GENERAL") {
     const plan =
       input.type === "MOBILE"
@@ -136,6 +138,8 @@ export async function POST(req: Request) {
     planTitle = plan.titleEn
     carrierName = plan.carrier.name
     billing = plan.billing
+    if (input.type === "MOBILE")
+      fees = simFees(plan as Parameters<typeof simFees>[0], plan.carrier)
   }
 
   // What the plan requires: prepaid → contact + full address;
@@ -315,6 +319,13 @@ export async function POST(req: Request) {
         idDataEnc: sealed,
         lineOption: line?.lineOption ?? null,
         simType: line?.simType ?? null,
+        // One-time SIM fee for the SIM they chose (new number or port-in)
+        simFee:
+          line?.simType === "PHYSICAL"
+            ? (fees?.sim ?? null)
+            : line?.simType === "ESIM"
+              ? (fees?.esim ?? null)
+              : null,
         iccid: line?.iccid ?? null,
         eid: line?.eid ?? null,
         imei: line?.imei ?? null,
