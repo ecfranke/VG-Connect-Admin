@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
+import type { HomeCopyKey } from "@/data/home-copy"
 import type { Role } from "@prisma/client"
+
+import { HOME_COPY_KEYS, maxLength } from "@/data/home-copy"
 
 import {
   CarrierSchema,
@@ -199,6 +202,48 @@ export async function saveSiteSettings(input: unknown) {
         update: data,
       })
       await audit(userId, "update", "SiteSetting", "site")
+      return "site"
+    },
+    CAN.siteSettings
+  )
+}
+
+/* ── Home page copy (官网文案) ───────────────────────────────────────── */
+
+const copyLang = z.object(
+  Object.fromEntries(
+    HOME_COPY_KEYS.map((k) => [
+      k,
+      z
+        .string()
+        .trim()
+        .max(maxLength(k))
+        // One line each: the site breaks lines by itself
+        .transform((v) => v.replace(/\s*\n\s*/g, " "))
+        .optional(),
+    ])
+  ) as Record<HomeCopyKey, z.ZodOptional<z.ZodEffects<z.ZodString, string>>>
+)
+const HomeCopySchema = z.object({ zh: copyLang, en: copyLang })
+
+export async function saveHomeCopy(input: unknown) {
+  return run(
+    HomeCopySchema,
+    input,
+    async (data, userId) => {
+      // Keep only what was filled in; an empty text means the default
+      const clean = (o: Record<string, string | undefined>) =>
+        Object.fromEntries(Object.entries(o).filter(([, v]) => v))
+      const homeCopy = { zh: clean(data.zh), en: clean(data.en) }
+      await db.siteSetting.upsert({
+        where: { id: "site" },
+        create: { id: "site", homeCopy },
+        update: { homeCopy },
+      })
+      await audit(userId, "update", "SiteSetting", "homeCopy", {
+        changed:
+          Object.keys(homeCopy.zh).length + Object.keys(homeCopy.en).length,
+      })
       return "site"
     },
     CAN.siteSettings

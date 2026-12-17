@@ -561,6 +561,9 @@ model SiteSetting {
   /// Terms a customer must accept on a staff link (empty = built-in default)
   linkTermsEn  String?
   linkTermsZh  String?
+  /// Home page marketing copy edited in 「官网文案」: { zh: {...}, en: {...} },
+  /// only the texts that differ from the website's defaults
+  homeCopy     Json?
   /// Outgoing email: "GMAIL" | "M365" | "CUSTOM" (null = email off)
   smtpProvider String?
   smtpHost     String?

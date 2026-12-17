@@ -35,7 +35,8 @@
     "toggleSidebar": "Show or hide sidebar",
     "customerLinks": "Customer Links",
     "agencies": "Agencies",
-    "myCompany": "My Company"
+    "myCompany": "My Company",
+    "siteCopy": "Site Copy"
   },
   "label": {
     "soon": "Soon",
@@ -932,5 +933,72 @@
     "accountsTitle": "Accounts",
     "companySubtitle": "Your company’s accounts, mailbox, and what we’ve enabled for you.",
     "permissionsByUs": "We set these. Contact us to change them."
+  },
+  "siteCopy": {
+    "title": "Site Copy",
+    "subtitle": "The marketing text on the website’s home page, in Chinese and English. Anything left empty uses the default (the grey text in the box). The website updates as soon as you save.",
+    "zh": "中文",
+    "en": "English",
+    "reset": "Restore default",
+    "resetHint": "Clear both languages and go back to the default",
+    "save": "Save",
+    "unsaved": "Unsaved changes",
+    "viewSite": "View home page",
+    "groups": {
+      "hero": {
+        "title": "Hero",
+        "hint": "The top of the home page."
+      },
+      "lineup": {
+        "title": "Carrier logos",
+        "hint": "Describes the row of carrier logos under the hero (read out by screen readers)."
+      },
+      "featured": {
+        "title": "Featured phone plans"
+      },
+      "internet": {
+        "title": "Home internet"
+      },
+      "deals": {
+        "title": "Deals"
+      },
+      "why": {
+        "title": "Why switch with us",
+        "hint": "Four reasons, each a title and one sentence."
+      },
+      "visit": {
+        "title": "Visit us"
+      }
+    },
+    "fields": {
+      "eyebrow": "Eyebrow",
+      "titleA": "Headline (first part)",
+      "titleB": "Headline (second part, grey)",
+      "intro": "Intro",
+      "ctaMobile": "Main button",
+      "ctaInternet": "Second button",
+      "lineupLabel": "Label",
+      "featuredTitle": "Title",
+      "featuredLink": "“See all” link",
+      "internetTitle": "Title",
+      "internetIntro": "Intro",
+      "internetLink": "“See all” link",
+      "dealsTitle": "Title",
+      "dealsLink": "“See all” link",
+      "whyTitle": "Title",
+      "why1Title": "1 · Title",
+      "why1Body": "1 · Sentence",
+      "why2Title": "2 · Title",
+      "why2Body": "2 · Sentence",
+      "why3Title": "3 · Title",
+      "why3Body": "3 · Sentence",
+      "why4Title": "4 · Title",
+      "why4Body": "4 · Sentence",
+      "visitTitle": "Title",
+      "visitLink": "“Find a store” link"
+    },
+    "hints": {
+      "titleB": "The two parts run together, the second in grey. The browser breaks the line to fit the screen."
+    }
   }
 }

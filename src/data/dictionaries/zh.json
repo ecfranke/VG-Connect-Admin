@@ -35,7 +35,8 @@
     "toggleSidebar": "显示或隐藏侧栏",
     "customerLinks": "填写链接",
     "agencies": "代理公司",
-    "myCompany": "我的公司"
+    "myCompany": "我的公司",
+    "siteCopy": "官网文案"
   },
   "label": {
     "soon": "即将推出",
@@ -932,5 +933,72 @@
     "accountsTitle": "账号",
     "companySubtitle": "你们公司的账号、发信邮箱，以及我们开放给你们的权限。",
     "permissionsByUs": "这些由我们设置，需要调整请联系我们。"
+  },
+  "siteCopy": {
+    "title": "官网文案",
+    "subtitle": "官网首页上的广告文字，中英文分开填。留空的地方用默认文案（输入框里的灰字）。保存后官网马上更新。",
+    "zh": "中文",
+    "en": "English",
+    "reset": "恢复默认",
+    "resetHint": "清空这一条的中英文，改回默认文案",
+    "save": "保存",
+    "unsaved": "有未保存的修改",
+    "viewSite": "查看官网首页",
+    "groups": {
+      "hero": {
+        "title": "大标题区",
+        "hint": "首页最上面的一块。"
+      },
+      "lineup": {
+        "title": "运营商标志条",
+        "hint": "大标题下面那排运营商标志的说明文字（读屏软件会读出来）。"
+      },
+      "featured": {
+        "title": "推荐手机套餐"
+      },
+      "internet": {
+        "title": "家庭网络"
+      },
+      "deals": {
+        "title": "优惠活动"
+      },
+      "why": {
+        "title": "为什么找我们办",
+        "hint": "四条卖点，每条一个标题和一句说明。"
+      },
+      "visit": {
+        "title": "欢迎到店"
+      }
+    },
+    "fields": {
+      "eyebrow": "小标题",
+      "titleA": "大标题（第一句）",
+      "titleB": "大标题（第二句，灰色）",
+      "intro": "介绍",
+      "ctaMobile": "主按钮",
+      "ctaInternet": "次按钮",
+      "lineupLabel": "说明文字",
+      "featuredTitle": "标题",
+      "featuredLink": "「查看全部」链接",
+      "internetTitle": "标题",
+      "internetIntro": "介绍",
+      "internetLink": "「查看全部」链接",
+      "dealsTitle": "标题",
+      "dealsLink": "「查看全部」链接",
+      "whyTitle": "标题",
+      "why1Title": "第 1 条：标题",
+      "why1Body": "第 1 条：说明",
+      "why2Title": "第 2 条：标题",
+      "why2Body": "第 2 条：说明",
+      "why3Title": "第 3 条：标题",
+      "why3Body": "第 3 条：说明",
+      "why4Title": "第 4 条：标题",
+      "why4Body": "第 4 条：说明",
+      "visitTitle": "标题",
+      "visitLink": "「查找门店」链接"
+    },
+    "hints": {
+      "titleB": "两句连在一起显示，第二句是灰色。浏览器会按屏幕宽度自动断行。"
+    }
   }
 }

@@ -76,6 +76,12 @@ export const navigationsData: NavigationType[] = [
         roles: ["OWNER"],
       },
       {
+        title: "Site Copy",
+        href: "/site-copy",
+        iconName: "Type",
+        roles: ["OWNER"],
+      },
+      {
         title: "Users",
         href: "/users",
         iconName: "Users",

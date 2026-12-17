@@ -60,7 +60,21 @@ export async function GET(req: Request) {
         where: { active: true },
         orderBy: [{ sortOrder: "asc" }, { nameEn: "asc" }],
       }),
-      db.siteSetting.findUnique({ where: { id: "site" } }),
+      // Public fields only: never the mailbox settings or password
+      db.siteSetting.findUnique({
+        where: { id: "site" },
+        select: {
+          storeNameEn: true,
+          storeNameZh: true,
+          taglineEn: true,
+          taglineZh: true,
+          phone: true,
+          email: true,
+          disclaimerEn: true,
+          disclaimerZh: true,
+          homeCopy: true,
+        },
+      }),
     ])
 
   const strip = <T extends { createdAt: Date; updatedAt: Date }>(row: T) => {
@@ -70,7 +84,7 @@ export async function GET(req: Request) {
 
   return json({
     generatedAt: now.toISOString(),
-    settings: settings ? strip(settings as never) : null,
+    settings,
     carriers: carriers.map((c) => ({
       ...c,
       simFee: num(c.simFee),
