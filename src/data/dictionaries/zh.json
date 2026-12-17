@@ -838,7 +838,19 @@
     "errNotReturned": "这个订单已经不是「已退回」状态。",
     "errEmailRate": "这一小时发送的邮件太多了，请稍后再发，或先用二维码 / 复制链接。",
     "firstName": "名",
-    "lastName": "姓"
+    "lastName": "姓",
+    "remove": {
+      "delete": "删除链接",
+      "deleteSelected": "删除所选",
+      "selected": "已选 {n} 个链接",
+      "selectAll": "全选本页",
+      "selectRow": "选择：{name}",
+      "confirmOne": "删除链接「{name}」？",
+      "confirmMany": "删除 {n} 个链接？",
+      "body": "链接会被彻底删除，无法恢复；顾客再打开会看到链接已失效。已经提交的订单不受影响，要删订单请到「订单」里删。操作记录里会保留删除记录。",
+      "cancel": "取消",
+      "deleted": "已删除 {n} 个链接"
+    }
   },
   "orders": {
     "flow": "办理进度",

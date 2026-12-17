@@ -1,11 +1,12 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { deleteLinks } from "@/actions/links"
 import { ChevronLeft } from "lucide-react"
 
 import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
-import { CAN, linkScope } from "@/lib/access"
+import { CAN, can, linkScope } from "@/lib/access"
 import { PERSON, who } from "@/lib/format"
 import { getDictionary } from "@/lib/get-dictionary"
 import { guard } from "@/lib/guard"
@@ -13,8 +14,15 @@ import { linkStatus, orderInfo } from "@/lib/links"
 import { mailerFor } from "@/lib/mailer"
 import { db } from "@/lib/prisma"
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { ShareCard } from "../_components/share-card"
+import { DeleteOneButton } from "@/components/admin/bulk-delete"
 import { Forbidden } from "@/components/admin/forbidden"
 import { PageBody, PageHeader } from "@/components/admin/page-header"
 import { StatusBadge } from "@/components/admin/status-badge"
@@ -33,6 +41,7 @@ export default async function LinkPage(props: {
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
   const t = d.links
   const canSend = !me.agency || me.agency.canSendLinks
+  const canDelete = can(me.role, "deleteLinks")
 
   const link = await db.inquiryLink.findFirst({
     where: { AND: [{ id }, linkScope(me)] },
@@ -152,6 +161,22 @@ export default async function LinkPage(props: {
               ))}
             </dl>
           </CardContent>
+          {canDelete && (
+            <CardFooter className="border-t pt-4">
+              <DeleteOneButton
+                id={link.id}
+                title={t.remove.confirmOne.replace(
+                  "{name}",
+                  [link.name || link.email || link.phone, order?.plan]
+                    .filter(Boolean)
+                    .join(" · ") || t.title
+                )}
+                t={{ ...t.remove, error: d.common.error }}
+                action={deleteLinks}
+                after={`/${lang}/links`}
+              />
+            </CardFooter>
+          )}
         </Card>
       </div>
     </PageBody>

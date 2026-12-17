@@ -178,6 +178,57 @@ export async function revokeLink(id: unknown): Promise<Result> {
   return { ok: true }
 }
 
+const DeleteSchema = z.array(z.string().uuid()).min(1).max(200)
+
+/**
+ * Super admin: delete links for good. An order a link produced stays — it
+ * just no longer shows which link it came from; orders are deleted from
+ * the order list. A customer opening a deleted link sees that it's no
+ * longer valid.
+ */
+export async function deleteLinks(
+  ids: unknown
+): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+  const user = await authenticateUser(CAN.deleteLinks).catch(() => null)
+  if (!user) return { ok: false, error: "forbidden" }
+  const parsed = DeleteSchema.safeParse(ids)
+  if (!parsed.success) return { ok: false, error: "validation" }
+
+  const found = await db.inquiryLink.findMany({
+    where: { id: { in: parsed.data } },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
+      inquiry: { select: { reference: true } },
+    },
+  })
+  if (found.length === 0) return { ok: false, error: "gone" }
+  await db.$transaction([
+    db.inquiryLink.deleteMany({
+      where: { id: { in: found.map((f) => f.id) } },
+    }),
+    db.auditLog.createMany({
+      data: found.map((f) => ({
+        userId: user.id,
+        action: "delete",
+        entity: "InquiryLink",
+        entityId: f.id,
+        // The audit log shows deleted items by this name
+        detail: {
+          name:
+            [f.name || f.email || f.phone, f.inquiry?.reference]
+              .filter(Boolean)
+              .join(" · ") || null,
+        },
+      })),
+    }),
+  ])
+  revalidatePath("/", "layout")
+  return { ok: true, count: found.length }
+}
+
 const EMAILS_PER_USER_HOUR = 30
 const EMAILS_PER_AGENCY_HOUR = 100
 

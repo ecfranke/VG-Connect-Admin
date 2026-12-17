@@ -838,7 +838,19 @@
     "errNotReturned": "This order is no longer returned.",
     "errEmailRate": "Too many emails sent this hour. Try again later, or use the QR code or copy the link.",
     "firstName": "First name",
-    "lastName": "Last name"
+    "lastName": "Last name",
+    "remove": {
+      "delete": "Delete link",
+      "deleteSelected": "Delete selected",
+      "selected": "{n} links selected",
+      "selectAll": "Select all on this page",
+      "selectRow": "Select: {name}",
+      "confirmOne": "Delete the link “{name}”?",
+      "confirmMany": "Delete {n} links?",
+      "body": "The links are deleted for good and can’t be restored; a customer opening one sees that it’s no longer valid. Orders already submitted stay — delete those from Orders. The audit log keeps a record of the deletion.",
+      "cancel": "Cancel",
+      "deleted": "Deleted {n} links"
+    }
   },
   "orders": {
     "flow": "Progress",
