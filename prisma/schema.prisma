@@ -377,6 +377,8 @@ model Inquiry {
   planId            String?
   planTitle         String?
   carrierName       String?
+  /// Monthly price at the time of the order (promo price when there is one)
+  planPrice         Decimal?      @db.Decimal(8, 2)
   name              String
   /// Given name and family name, as on the customer's ID. `name` above is
   /// the two combined for display (李明 / Mary Lee).

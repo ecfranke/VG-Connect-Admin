@@ -132,8 +132,61 @@ export default async function InquiryPage(props: {
             [d.inquiries.lastName, q.lastName || "—"],
           ]
       : []
-  const rows: [string, React.ReactNode][] = [
+  type Row = [string, React.ReactNode]
+  // Customer: who they are and where
+  const customerRows: Row[] = [
     ...nameRows,
+    [
+      d.inquiries.customerType,
+      q.customerType === "BUSINESS"
+        ? d.inquiries.business
+        : d.inquiries.personal,
+    ],
+    ...(q.companyName
+      ? ([[d.inquiries.companyName, q.companyName]] as Row[])
+      : []),
+    ...(q.addressLine
+      ? ([
+          [
+            d.inquiries.address,
+            <span key="a" className="whitespace-pre-line">
+              {[
+                [q.addressUnit, q.addressLine].filter(Boolean).join(" - "),
+                [q.city, q.province, q.postalCode].filter(Boolean).join(" "),
+              ].join("\n")}
+            </span>,
+          ],
+        ] as Row[])
+      : ([[d.inquiries.postalCode, q.postalCode ?? "—"]] as Row[])),
+    ...(q.birthDate
+      ? ([
+          [d.inquiries.birthDate, q.birthDate.toISOString().slice(0, 10)],
+        ] as Row[])
+      : []),
+  ]
+  // Contact preferences
+  const contactRows: Row[] = [
+    [
+      d.inquiries.preferredContact,
+      (d.inquiries.contactMethods as Record<string, string>)[
+        q.preferredContact
+      ] ?? q.preferredContact,
+    ],
+    [
+      d.inquiries.preferredLanguage,
+      q.preferredLanguage === "zh" ? "中文" : "English",
+    ],
+    [
+      d.inquiries.bestTime,
+      q.bestTime
+        ? ((d.inquiries.bestTimes as Record<string, string>)[q.bestTime] ??
+          q.bestTime)
+        : "—",
+    ],
+    [d.inquiries.consent, q.consent ? d.common.yes : d.common.no],
+  ]
+  // The order: what, from where, when
+  const rows: Row[] = [
     [d.inquiries.type, d.inquiryType[q.type]],
     ...(internal
       ? ([[d.inquiries.agency, q.agency?.name ?? d.inquiries.direct]] as [
@@ -167,18 +220,6 @@ export default async function InquiryPage(props: {
         d.inquiries.sourceWeb
       ),
     ],
-    [
-      d.inquiries.customerType,
-      q.customerType === "BUSINESS"
-        ? d.inquiries.business
-        : d.inquiries.personal,
-    ],
-    ...(q.companyName
-      ? ([[d.inquiries.companyName, q.companyName]] as [
-          string,
-          React.ReactNode,
-        ][])
-      : []),
     [d.inquiries.plan, q.planTitle ?? "—"],
     [d.inquiries.carrier, q.carrierName ?? "—"],
     ...(q.planBilling
@@ -187,46 +228,6 @@ export default async function InquiryPage(props: {
           string,
         ][])
       : []),
-    ...(q.addressLine
-      ? ([
-          [
-            d.inquiries.address,
-            <span key="a" className="whitespace-pre-line">
-              {[
-                [q.addressUnit, q.addressLine].filter(Boolean).join(" - "),
-                [q.city, q.province, q.postalCode].filter(Boolean).join(" "),
-              ].join("\n")}
-            </span>,
-          ],
-        ] as [string, React.ReactNode][])
-      : ([[d.inquiries.postalCode, q.postalCode ?? "—"]] as [
-          string,
-          string,
-        ][])),
-    ...(q.birthDate
-      ? ([[d.inquiries.birthDate, q.birthDate.toISOString().slice(0, 10)]] as [
-          string,
-          string,
-        ][])
-      : []),
-    [
-      d.inquiries.preferredContact,
-      (d.inquiries.contactMethods as Record<string, string>)[
-        q.preferredContact
-      ] ?? q.preferredContact,
-    ],
-    [
-      d.inquiries.preferredLanguage,
-      q.preferredLanguage === "zh" ? "中文" : "English",
-    ],
-    [
-      d.inquiries.bestTime,
-      q.bestTime
-        ? ((d.inquiries.bestTimes as Record<string, string>)[q.bestTime] ??
-          q.bestTime)
-        : "—",
-    ],
-    [d.inquiries.consent, q.consent ? d.common.yes : d.common.no],
     [d.inquiries.received, dateTime(q.createdAt, lang)],
   ]
 
@@ -252,8 +253,10 @@ export default async function InquiryPage(props: {
         }
       />
 
+      {/* Below lg both columns dissolve into one list, so 「办理进度」 can
+          come first instead of after every detail card */}
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="grid gap-4 lg:col-span-2 content-start">
+        <div className="contents content-start gap-4 lg:col-span-2 lg:grid">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">{d.inquiries.contact}</CardTitle>
@@ -283,14 +286,32 @@ export default async function InquiryPage(props: {
               <CardTitle className="text-base">{d.inquiries.details}</CardTitle>
             </CardHeader>
             <CardContent>
-              <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                {rows.map(([k, v]) => (
-                  <div key={k} className="grid gap-0.5">
-                    <dt className="text-xs text-muted-foreground">{k}</dt>
-                    <dd className="text-sm">{v}</dd>
-                  </div>
+              {/* Three groups instead of one long list */}
+              <div className="grid gap-6">
+                {(
+                  [
+                    [d.inquiries.groupCustomer, customerRows],
+                    [d.inquiries.groupOrder, rows],
+                    [d.inquiries.groupContact, contactRows],
+                  ] as [string, Row[]][]
+                ).map(([title, list], gi) => (
+                  <section
+                    key={title}
+                    aria-label={title}
+                    className={gi ? "border-t pt-5" : undefined}
+                  >
+                    <h3 className="mb-3 text-sm font-semibold">{title}</h3>
+                    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                      {list.map(([k, v]) => (
+                        <div key={k} className="grid gap-0.5">
+                          <dt className="text-xs text-muted-foreground">{k}</dt>
+                          <dd className="text-sm">{v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </section>
                 ))}
-              </dl>
+              </div>
               {q.message && (
                 <div className="mt-5 grid gap-1">
                   <p className="text-xs text-muted-foreground">
@@ -546,8 +567,8 @@ export default async function InquiryPage(props: {
           )}
         </div>
 
-        <div className="grid h-fit content-start gap-4">
-          <Card>
+        <div className="contents h-fit content-start gap-4 lg:grid">
+          <Card className="order-first lg:order-none">
             <CardHeader>
               <CardTitle className="text-base">{d.orders.flow}</CardTitle>
             </CardHeader>

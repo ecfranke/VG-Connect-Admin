@@ -24,6 +24,44 @@ export function dateTime(
   }).format(new Date(value))
 }
 
+/**
+ * Short time for lists: "今天 19:18" / "Today 7:18 p.m.", "昨天 …", "12月3日"
+ * this year, the full date before that. Toronto time, like dateTime.
+ */
+export function shortTime(
+  value: Date | string | null | undefined,
+  locale: LocaleType,
+  now: Date = new Date()
+) {
+  if (!value) return "—"
+  const zh = locale === "zh"
+  const loc = zh ? "zh-CN" : "en-CA"
+  const tz = "America/Toronto"
+  const date = new Date(value)
+  const day = (d: Date) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d)
+  const time = new Intl.DateTimeFormat(loc, {
+    timeStyle: "short",
+    timeZone: tz,
+  }).format(date)
+  if (day(date) === day(now)) return `${zh ? "今天" : "Today"} ${time}`
+  if (day(date) === day(new Date(now.getTime() - 86_400_000)))
+    return `${zh ? "昨天" : "Yesterday"} ${time}`
+  const sameYear =
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric" }).format(
+      date
+    ) ===
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric" }).format(
+      now
+    )
+  return new Intl.DateTimeFormat(loc, {
+    ...(sameYear ? {} : { year: "numeric" }),
+    month: "short",
+    day: "numeric",
+    timeZone: tz,
+  }).format(date)
+}
+
 export function dateOnly(
   value: Date | string | null | undefined,
   locale: LocaleType

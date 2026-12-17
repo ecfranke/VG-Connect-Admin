@@ -6,7 +6,7 @@ import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
 import { can } from "@/lib/access"
-import { dateTime, phone } from "@/lib/format"
+import { dateTime, phone, shortTime } from "@/lib/format"
 import { getDictionary } from "@/lib/get-dictionary"
 import { guard } from "@/lib/guard"
 import { db } from "@/lib/prisma"
@@ -207,7 +207,7 @@ export default async function DashboardPage(props: {
                     ),
                     meta: [
                       q.planTitle ?? d.inquiryType[q.type],
-                      dateTime(q.createdAt, lang),
+                      shortTime(q.createdAt, lang),
                     ],
                   }))}
                 />
@@ -254,7 +254,12 @@ export default async function DashboardPage(props: {
                             />
                           </TableCell>
                           <TableCell className="pe-6 text-end text-xs text-muted-foreground whitespace-nowrap">
-                            {dateTime(q.createdAt, lang)}
+                            <time
+                              dateTime={q.createdAt.toISOString()}
+                              title={dateTime(q.createdAt, lang)}
+                            >
+                              {shortTime(q.createdAt, lang)}
+                            </time>
                           </TableCell>
                         </TableRow>
                       ))}

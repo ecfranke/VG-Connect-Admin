@@ -4,11 +4,14 @@ export function PageHeader({
   title,
   subtitle,
   actions,
+  actionsClassName,
   back,
 }: {
   title: string
   subtitle?: string
   actions?: ReactNode
+  /** e.g. "max-md:hidden" when phones show the actions elsewhere */
+  actionsClassName?: string
   back?: ReactNode
 }) {
   return (
@@ -20,7 +23,11 @@ export function PageHeader({
           <p className="text-sm text-muted-foreground">{subtitle}</p>
         )}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && (
+        <div className={`flex flex-wrap gap-2 ${actionsClassName ?? ""}`}>
+          {actions}
+        </div>
+      )}
     </div>
   )
 }

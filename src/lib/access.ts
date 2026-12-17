@@ -35,6 +35,8 @@ export const CAN = {
   /** ID, card and account numbers (each look is logged) */
   revealSensitive: ["OWNER", "STAFF", "ADMIN", "PROCESSOR"],
   deleteOrders: ["OWNER"],
+  /** Download the order list as CSV (agency admins: their company only) */
+  exportOrders: ["OWNER", "AGENCY_ADMIN"],
   editCatalog: ["OWNER", "ADMIN", "STAFF"],
   /** Create an agency together with its first agency admin */
   createAgencies: ["OWNER", "ADMIN"],

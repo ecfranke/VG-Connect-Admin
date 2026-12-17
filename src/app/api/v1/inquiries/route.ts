@@ -121,6 +121,7 @@ export async function POST(req: Request) {
   // Look the plan up ourselves — never trust names/prices sent by the client
   let planTitle: string | null = null
   let carrierName: string | null = null
+  let planPrice: number | null = null
   let billing: "PREPAID" | "POSTPAID" | null = null
   let fees: { sim: number | null; esim: number | null } | null = null
   if (input.planId && input.type !== "GENERAL") {
@@ -137,6 +138,7 @@ export async function POST(req: Request) {
     if (!plan) return json({ error: "plan_not_found" }, 422)
     planTitle = plan.titleEn
     carrierName = plan.carrier.name
+    planPrice = Number(plan.promoPrice ?? plan.price)
     billing = plan.billing
     if (input.type === "MOBILE")
       fees = simFees(plan as Parameters<typeof simFees>[0], plan.carrier)
@@ -297,6 +299,7 @@ export async function POST(req: Request) {
         planId: input.planId ?? null,
         planTitle,
         carrierName,
+        planPrice,
         ...names,
         customerType: input.customerType,
         companyName: business ? input.companyName : null,

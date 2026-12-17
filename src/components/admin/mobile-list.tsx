@@ -13,6 +13,8 @@ export type MobileListItem = {
   trailing?: ReactNode
   /** Second line, small and muted: joined with " · " */
   meta?: ReactNode[]
+  /** Third line, small and muted — e.g. when it came in */
+  footnote?: ReactNode
   /** Small number shown before the title (sort order) */
   lead?: ReactNode
 }
@@ -47,13 +49,20 @@ export function MobileList({
                 {it.trailing && <div className="shrink-0">{it.trailing}</div>}
               </div>
               {it.meta && it.meta.length > 0 && (
+                // The dot stays with the item before it, so a wrapped line
+                // never starts with "·"
                 <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
-                  {it.meta.map((m, i) => (
+                  {it.meta.map((m, i, all) => (
                     <span key={i} className="inline-flex items-center gap-1.5">
-                      {i > 0 && <span aria-hidden>·</span>}
                       {m}
+                      {i < all.length - 1 && <span aria-hidden>·</span>}
                     </span>
                   ))}
+                </div>
+              )}
+              {it.footnote && (
+                <div className="mt-0.5 text-xs text-muted-foreground">
+                  {it.footnote}
                 </div>
               )}
             </div>
