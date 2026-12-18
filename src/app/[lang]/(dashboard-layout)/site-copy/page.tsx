@@ -6,6 +6,7 @@ import { HOME_COPY_KEYS } from "@/data/home-copy"
 
 import { getDictionary } from "@/lib/get-dictionary"
 import { OWNER_ONLY, guard } from "@/lib/guard"
+import { customerSiteUrl } from "@/lib/links"
 import { db } from "@/lib/prisma"
 
 import { HomeCopyForm } from "./_components/home-copy-form"
@@ -34,7 +35,9 @@ export default async function SiteCopyPage(props: {
       HomeCopyKey,
       string
     >
-  const site = process.env.PUBLIC_SITE_URL?.replace(/\/$/, "")
+  // The public address people open — not PUBLIC_SITE_URL, which is the
+  // admin's own route to the website (often 127.0.0.1) for refreshing it
+  const site = customerSiteUrl()
 
   return (
     <PageBody>
