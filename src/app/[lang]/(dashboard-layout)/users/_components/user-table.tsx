@@ -73,13 +73,21 @@ export function UserTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="ps-6">{d.users.name}</TableHead>
+            <TableHead className="ps-6 whitespace-nowrap">
+              {d.users.name}
+            </TableHead>
             <TableHead>{d.users.role}</TableHead>
             {showCompany && (
-              <TableHead className="max-md:hidden">{d.users.company}</TableHead>
+              <TableHead className="whitespace-nowrap max-md:hidden">
+                {d.users.company}
+              </TableHead>
             )}
-            <TableHead className="max-md:hidden">{d.users.twoFactor}</TableHead>
-            <TableHead className="max-md:hidden">{d.users.lastLogin}</TableHead>
+            <TableHead className="whitespace-nowrap max-md:hidden">
+              {d.users.twoFactor}
+            </TableHead>
+            <TableHead className="whitespace-nowrap max-md:hidden">
+              {d.users.lastLogin}
+            </TableHead>
             <TableHead>{d.common.status}</TableHead>
             <TableHead className="pe-6 text-end">
               <span className="sr-only">{d.common.actions}</span>
@@ -90,7 +98,7 @@ export function UserTable({
           {users.map((u) => (
             <TableRow key={u.id}>
               <TableCell className="ps-6">
-                <div className="font-medium">
+                <div className="font-medium whitespace-nowrap">
                   {u.name}
                   {u.id === me.id && (
                     <span className="ms-2 text-xs text-muted-foreground">
@@ -114,7 +122,7 @@ export function UserTable({
                 {d.role[u.role]}
               </TableCell>
               {showCompany && (
-                <TableCell className="max-w-56 text-xs max-md:hidden">
+                <TableCell className="text-xs whitespace-nowrap max-md:hidden">
                   {u.agency?.name ??
                     (u.role === "PROCESSOR"
                       ? u.carriers.map((c) => c.name).join(", ") || "—"
@@ -152,7 +160,7 @@ export function UserTable({
                   label={u.active ? d.common.active : d.common.inactive}
                 />
               </TableCell>
-              <TableCell className="pe-6 text-end">
+              <TableCell className="w-12 pe-4 text-end">
                 {u.id !== me.id && managesUser(me, u) && (
                   <UserRowActions
                     t={t}

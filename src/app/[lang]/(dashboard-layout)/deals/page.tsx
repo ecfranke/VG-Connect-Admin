@@ -67,7 +67,7 @@ export default async function DealsPage(props: {
           })),
         ]}
         columns={[
-          d.deals.titleEn,
+          d.deals.listName,
           d.plans.carrier,
           d.deals.category,
           d.deals.signup,
@@ -88,7 +88,7 @@ export default async function DealsPage(props: {
               <CarrierDot
                 key="c"
                 color={p.carrier.brandColor}
-                name={p.carrier.name}
+                name={pick(p.carrier.name, p.carrier.nameZh, lang)}
               />
             ) : (
               <span key="c" className="text-muted-foreground">

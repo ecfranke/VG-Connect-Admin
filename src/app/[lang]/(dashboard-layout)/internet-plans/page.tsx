@@ -84,7 +84,7 @@ export default async function InternetPlansPage(props: {
           hidden: status ? { status } : undefined,
         }}
         columns={[
-          d.plans.titleEn,
+          d.plans.listName,
           d.plans.carrier,
           d.plans.speed,
           d.plans.technology,

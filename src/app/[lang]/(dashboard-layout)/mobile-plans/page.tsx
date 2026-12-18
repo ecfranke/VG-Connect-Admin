@@ -79,7 +79,7 @@ export default async function MobilePlansPage(props: {
           hidden: status ? { status } : undefined,
         }}
         columns={[
-          d.plans.titleEn,
+          d.plans.listName,
           d.plans.carrier,
           d.plans.data,
           d.plans.paymentOption,

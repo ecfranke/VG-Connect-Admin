@@ -52,7 +52,7 @@ export default async function StoresPage(props: {
                 <TableHead className="w-16 ps-6 text-end">
                   {d.common.sortOrder}
                 </TableHead>
-                <TableHead>{d.stores.nameEn}</TableHead>
+                <TableHead>{d.stores.listName}</TableHead>
                 <TableHead className="max-md:hidden">
                   {d.stores.address}
                 </TableHead>

@@ -353,6 +353,7 @@
     "visibility": "展示设置",
     "carrier": "运营商",
     "selectCarrier": "选择运营商",
+    "listName": "名称",
     "titleEn": "名称（英文）",
     "titleZh": "名称（中文）",
     "dataEn": "流量（英文）",
@@ -437,7 +438,8 @@
     "signup": "办理方式",
     "fromPrefix": "",
     "fromSuffix": "/月起",
-    "planCount": "{n} 个套餐可选"
+    "planCount": "{n} 个套餐可选",
+    "listName": "标题"
   },
   "stores": {
     "title": "门店",
@@ -453,7 +455,8 @@
     "phone": "电话",
     "hoursEn": "营业时间（英文）",
     "hoursZh": "营业时间（中文）",
-    "mapUrl": "地图链接"
+    "mapUrl": "地图链接",
+    "listName": "名称"
   },
   "settings": {
     "title": "网站设置",

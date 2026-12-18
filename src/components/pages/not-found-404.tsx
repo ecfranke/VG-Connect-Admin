@@ -1,21 +1,46 @@
+"use client"
+
 import Link from "next/link"
+import { useParams } from "next/navigation"
+import { FileQuestion } from "lucide-react"
+
+import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
 
-export function NotFound404() {
+const TEXT = {
+  zh: {
+    title: "找不到这个页面",
+    body: "页面可能已被删除，或者链接有误。",
+    home: "返回仪表盘",
+  },
+  en: {
+    title: "Page not found",
+    body: "It may have been deleted, or the link is wrong.",
+    home: "Back to Dashboard",
+  },
+}
+
+/**
+ * Not found, in the admin's own style and language. `inLayout`: shown inside
+ * the sidebar layout (a missing order, agency …); otherwise a full page.
+ */
+export function NotFound404({ inLayout = false }: { inLayout?: boolean }) {
+  const params = useParams<{ lang?: string }>()
+  const lang = params?.lang === "en" ? "en" : "zh"
+  const t = TEXT[lang]
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center gap-y-6 text-center text-foreground bg-background p-4">
-      <div className="flex flex-col-reverse justify-center items-center gap-y-6 md:flex-row md:text-start">
-        <h1 className="inline-grid text-6xl font-black">
-          404 <span className="text-3xl font-semibold">Page Not Found</span>
-        </h1>
-      </div>
-      <p className="max-w-prose text-xl text-muted-foreground">
-        We couldn&apos;t find the page you&apos;re looking for. It might have
-        been moved or doesn&apos;t exist.
-      </p>
-      <Button size="lg" asChild>
-        <Link href="/">Home Page</Link>
+    <div
+      className={cn(
+        "flex w-full flex-col items-center justify-center gap-3 p-6 text-center",
+        inLayout ? "min-h-[60vh]" : "min-h-screen bg-background"
+      )}
+    >
+      <FileQuestion className="size-10 text-muted-foreground" aria-hidden />
+      <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
+      <p className="max-w-prose text-sm text-muted-foreground">{t.body}</p>
+      <Button asChild className="mt-3">
+        <Link href={`/${lang}`}>{t.home}</Link>
       </Button>
     </div>
   )

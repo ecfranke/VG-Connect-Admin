@@ -353,6 +353,7 @@
     "visibility": "Visibility",
     "carrier": "Carrier",
     "selectCarrier": "Select a carrier",
+    "listName": "Name",
     "titleEn": "Title (English)",
     "titleZh": "Title (Chinese)",
     "dataEn": "Data (English)",
@@ -437,7 +438,8 @@
     "signup": "Sign-up",
     "fromPrefix": "From ",
     "fromSuffix": "/mo",
-    "planCount": "{n} plans to choose from"
+    "planCount": "{n} plans to choose from",
+    "listName": "Title"
   },
   "stores": {
     "title": "Stores",
@@ -453,7 +455,8 @@
     "phone": "Phone",
     "hoursEn": "Hours (English)",
     "hoursZh": "Hours (Chinese)",
-    "mapUrl": "Map Link"
+    "mapUrl": "Map Link",
+    "listName": "Name"
   },
   "settings": {
     "title": "Site Settings",

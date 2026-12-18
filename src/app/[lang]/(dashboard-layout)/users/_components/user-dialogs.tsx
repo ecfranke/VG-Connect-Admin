@@ -24,6 +24,8 @@ import {
 import type { DictionaryType } from "@/lib/get-dictionary"
 import type { Role } from "@prisma/client"
 
+import { cn } from "@/lib/utils"
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -295,76 +297,38 @@ export function UserRowActions({
 
   return (
     <>
-      {/* Wide screens: the actions as buttons, in fixed slots so they line
-          up from row to row even when "Reset two-step" isn't shown */}
-      <div className="grid grid-cols-[auto_auto_auto_9rem_4.5rem_auto] items-center justify-end gap-1 max-md:hidden">
-        {admin ? (
-          <Button variant="ghost" size="sm" onClick={() => setRoleOpen(true)}>
-            <UserCog className="me-1.5 size-4" aria-hidden />
-            {t.changeRole}
-          </Button>
-        ) : (
-          <span aria-hidden />
-        )}
-        {isProcessor ? (
-          <Button variant="ghost" size="sm" onClick={() => setBrandOpen(true)}>
-            <Tags className="me-1.5 size-4" aria-hidden />
-            {t.brands}
-          </Button>
-        ) : (
-          <span aria-hidden />
-        )}
-        <Button variant="ghost" size="sm" onClick={() => setPwOpen(true)}>
+      {/* Every row has the same layout: the two everyday actions as buttons
+          on wide screens, then a 「…」 menu that holds the rest (and, on
+          narrower screens, everything). */}
+      <div className="flex items-center justify-end gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="max-xl:hidden"
+          onClick={() => setPwOpen(true)}
+        >
           <KeyRound className="me-1.5 size-4" aria-hidden />
           {t.resetPassword}
         </Button>
-        {user.has2fa ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={pending}
-            onClick={() => setResetOpen(true)}
-          >
-            <ShieldOff className="me-1.5 size-4" aria-hidden />
-            {t.reset2fa}
-          </Button>
-        ) : (
-          <span aria-hidden />
-        )}
         <Button
           variant="ghost"
           size="sm"
           disabled={pending}
-          className={
-            user.active ? "text-destructive hover:text-destructive" : undefined
-          }
+          className={cn(
+            "w-[5.5rem] max-xl:hidden",
+            user.active && "text-destructive hover:text-destructive"
+          )}
           onClick={toggleActive}
         >
           {user.active ? t.deactivate : t.activate}
         </Button>
-        {admin ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-destructive hover:text-destructive"
-            aria-label={`${t.delete} · ${user.name}`}
-            onClick={() => setDeleteOpen(true)}
-          >
-            <Trash2 className="size-4" aria-hidden />
-          </Button>
-        ) : (
-          <span aria-hidden />
-        )}
-      </div>
-
-      {/* Phones: the same actions in a menu, so the row fits the screen */}
-      <div className="flex justify-end md:hidden">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
               aria-label={`${t.common.actions} · ${user.name}`}
+              title={t.common.actions}
             >
               <Ellipsis className="size-4" aria-hidden />
             </Button>
@@ -382,7 +346,10 @@ export function UserRowActions({
                 {t.brands}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onSelect={() => setPwOpen(true)}>
+            <DropdownMenuItem
+              className="xl:hidden"
+              onSelect={() => setPwOpen(true)}
+            >
               <KeyRound className="me-2 size-4" aria-hidden />
               {t.resetPassword}
             </DropdownMenuItem>
@@ -394,7 +361,7 @@ export function UserRowActions({
             )}
             <DropdownMenuItem
               onSelect={toggleActive}
-              className={user.active ? "text-destructive" : undefined}
+              className={cn("xl:hidden", user.active && "text-destructive")}
             >
               {user.active ? t.deactivate : t.activate}
             </DropdownMenuItem>

@@ -2,6 +2,17 @@
 
 import { useRouter } from "next/navigation"
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+
+/** The Select can't hold "", so "everyone" has its own value */
+const ALL = "__all"
+
 /** Person filter for the activity log: navigates as soon as you pick someone. */
 export function PersonFilter({
   label,
@@ -19,20 +30,32 @@ export function PersonFilter({
 }) {
   const router = useRouter()
   return (
-    <label className="flex items-center gap-2 text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => router.push(hrefFor[e.target.value] ?? hrefFor[""])}
-        className="h-8 rounded-md border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    <div className="flex items-center gap-2 text-sm">
+      <span id="audit-person" className="text-muted-foreground">
+        {label}
+      </span>
+      <Select
+        value={value || ALL}
+        onValueChange={(v) => {
+          const id = v === ALL ? "" : v
+          router.push(hrefFor[id] ?? hrefFor[""])
+        }}
       >
-        <option value="">{allLabel}</option>
-        {people.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
-          </option>
-        ))}
-      </select>
-    </label>
+        <SelectTrigger
+          aria-labelledby="audit-person"
+          className="h-8 w-auto min-w-36"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL}>{allLabel}</SelectItem>
+          {people.map((p) => (
+            <SelectItem key={p.id} value={p.id}>
+              {p.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   )
 }

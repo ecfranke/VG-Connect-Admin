@@ -3,7 +3,7 @@ import Link from "next/link"
 import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
-import { PERSON, dateTime, pick, who } from "@/lib/format"
+import { PERSON, dateTime, pick, shortTime, who } from "@/lib/format"
 import { getDictionary } from "@/lib/get-dictionary"
 import { OWNER_ONLY, guard } from "@/lib/guard"
 import { db } from "@/lib/prisma"
@@ -238,7 +238,7 @@ export default async function AuditLogPage(props: {
                 id: r.log.id,
                 href: r.item.href ?? href({}),
                 title: `${r.what} · ${r.item.label}`,
-                meta: [r.who, r.kind, dateTime(r.log.createdAt, lang)],
+                meta: [r.who, r.kind, shortTime(r.log.createdAt, lang)],
               }))}
             />
             <div className="max-md:hidden">
@@ -254,8 +254,11 @@ export default async function AuditLogPage(props: {
                 <TableBody>
                   {rows.map((r) => (
                     <TableRow key={r.log.id}>
-                      <TableCell className="ps-6 text-xs whitespace-nowrap text-muted-foreground">
-                        {dateTime(r.log.createdAt, lang)}
+                      <TableCell
+                        className="ps-6 text-xs whitespace-nowrap text-muted-foreground"
+                        title={dateTime(r.log.createdAt, lang)}
+                      >
+                        {shortTime(r.log.createdAt, lang)}
                       </TableCell>
                       <TableCell className="whitespace-nowrap">
                         {r.who}
